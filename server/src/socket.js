@@ -48,8 +48,9 @@ export function registerSocket(io) {
 
     socket.on('room:leave', (roomId) => socket.leave(String(roomId)));
 
-    socket.on('message:send', async ({ roomId, text }, ack) => {
+    socket.on('message:send', async (payload, ack)=> {
       try {
+        const { roomId, text } = payload ?? {};
         const clean = (text || '').trim();
         if (!clean) return ack?.({ error: 'Empty message' });
 
