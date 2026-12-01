@@ -13,13 +13,6 @@ const roomSchema = new mongoose.Schema(
 // Fast "my rooms" lookups
 roomSchema.index({ members: 1 });
 
-// A room's creator always counts as a member (also covers rooms made before
-// membership existed, where the members array may be empty).
-export function isRoomMember(room, userId) {
-  if (!room || !userId) return false;
-  const me = String(userId);
-  if (room.createdBy && String(room.createdBy) === me) return true;
-  return (room.members || []).some((m) => String(m?._id ?? m) === me);
-}
-
+// `createdBy` is display data only: it must never be used to decide access.
+// Membership documents are the single source of truth for that.
 export default mongoose.model('Room', roomSchema);

@@ -1,8 +1,10 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
-import Room, { isRoomMember } from '../models/Room.js';
+import Room from '../models/Room.js';
 import User from '../models/User.js';
 import Invite from '../models/Invite.js';
+import { ensureMembership, isRoomMember } from '../models/Membership.js';
+import { joinUserSocketsToRoom } from '../socket.js';
 import { requireAuth } from '../middleware/auth.js';
 
 const router = Router();
@@ -11,10 +13,10 @@ const router = Router();
 router.post('/rooms/:id/invites', requireAuth, async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ error: 'Room not found' });
   try {
-    const room = await Room.findById(req.params.id).select('name isPrivate members createdBy');
+    const room = await Room.findById(req.params.id).select('name isPrivate');
     if (!room) return res.status(404).json({ error: 'Room not found' });
     if (!room.isPrivate) return res.status(400).json({ error: 'Invites are only for private rooms' });
-    if (!isRoomMember(room, req.user.id)) {
+    if (!(await isRoomMember(room._id, req.user.id))) {
       return res.status(403).json({ error: 'Only room members can invite' });
     }
 
@@ -23,7 +25,7 @@ router.post('/rooms/:id/invites', requireAuth, async (req, res) => {
 
     const invitee = await User.findOne({ username });
     if (!invitee) return res.status(404).json({ error: 'User not found' });
-    if (isRoomMember(room, invitee._id)) {
+    if (await isRoomMember(room._id, invitee._id)) {
       return res.status(409).json({ error: 'User is already a member' });
     }
 
@@ -80,15 +82,24 @@ router.post('/invites/:id/accept', requireAuth, async (req, res) => {
       return res.status(409).json({ error: 'This invite is no longer pending' });
     }
 
-    const room = await Room.findByIdAndUpdate(
-      invite.room,
-      { $addToSet: { members: req.user.id } },
-      { new: true }
-    );
+    const room = await Room.findById(invite.room);
     if (!room) return res.status(404).json({ error: 'Room not found' });
 
-    invite.status = 'accepted';
-    await invite.save();
+    // Claim the invite atomically: of two simultaneous accepts only one finds
+    // it still pending, so the outcome is a single accept.
+    const claimed = await Invite.findOneAndUpdate(
+      { _id: invite._id, invitedUser: req.user.id, status: 'pending' },
+      { $set: { status: 'accepted' } },
+      { new: true }
+    );
+    if (!claimed) return res.status(409).json({ error: 'This invite is no longer pending' });
+
+    // Accepting the invite is the same as joining: membership + live channels.
+    // ensureMembership rides the unique {room,user} index, so even a duplicate
+    // accept can never produce a second Membership document.
+    await ensureMembership(room._id, req.user.id);
+    await Room.updateOne({ _id: room._id }, { $addToSet: { members: req.user.id } });
+    joinUserSocketsToRoom(req.app.get('io'), req.user.id, room._id);
     res.json(room);
   } catch {
     res.status(500).json({ error: 'Could not accept invite' });

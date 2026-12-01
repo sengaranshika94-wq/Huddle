@@ -54,6 +54,8 @@ button.link.join { color: var(--green); font-size: 13px; padding: 2px 4px; }
 .invite-by { font-size: 11px; color: #8f9bc4; }
 .invite-actions { display: flex; gap: 4px; }
 .lock { font-size: 11px; opacity: .8; }
+.badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+.rooms li.active .badge { background: #fff; color: var(--brand); }
 .room-opt { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; color: #8f9bc4; cursor: pointer; }
 .room-opt input { padding: 0; width: auto; margin: 0; }
 .online li { padding: 4px 10px; font-size: 14px; }

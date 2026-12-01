@@ -5,6 +5,7 @@ const timeOf = (d) => new Date(d).toLocaleTimeString([], { hour: '2-digit', minu
 
 export default function Chat({ user, socket, onLogout }) {
   const [rooms, setRooms] = useState([]); // rooms I'm a member of
+  const [unreadByRoom, setUnreadByRoom] = useState({}); // roomId -> unread count
   const [browse, setBrowse] = useState([]); // public rooms I can join
   const [active, setActive] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -22,6 +23,12 @@ export default function Chat({ user, socket, onLogout }) {
 
   const activeRef = useRef(null);
   activeRef.current = active;
+  const messagesRef = useRef([]);
+  messagesRef.current = messages;
+  const roomsRef = useRef([]);
+  roomsRef.current = rooms;
+  const markReadRef = useRef(() => {});
+  const openRoomRef = useRef(null);
   const listRef = useRef(null);
   const scrollMode = useRef('bottom'); // 'bottom' | 'keep'
   const prevHeight = useRef(0);
@@ -29,22 +36,51 @@ export default function Chat({ user, socket, onLogout }) {
 
   // Initial data + socket listeners
   useEffect(() => {
-    api('/rooms').then(setRooms).catch(() => {});
+    api('/rooms')
+      .then((list) => {
+        setRooms(list);
+        // Counts are computed server-side (Message.countDocuments), so a reload
+        // shows the same numbers whatever this tab was doing before
+        setUnreadByRoom(Object.fromEntries(list.map((r) => [r._id, r.unread || 0])));
+      })
+      .catch(() => {});
     api('/rooms/browse').then(setBrowse).catch(() => {});
     api('/invites').then(setInvites).catch(() => {});
 
     const onMessage = (msg) => {
-      if (msg.room === activeRef.current?._id) {
+      const isActive = msg.room === activeRef.current?._id;
+      const visible = document.visibilityState === 'visible';
+      const mine =
+        String(msg.sender?._id ?? msg.sender) === String(user.id) ||
+        msg.sender?.username === user.username;
+
+      if (isActive) {
         scrollMode.current = 'bottom';
         setMessages((prev) => [...prev, msg]);
       }
+
+      // Messages I sent myself never count as unread for me
+      if (mine) return;
+
+      if (isActive && visible) {
+        // I'm looking at this room, so move the server-side read pointer
+        markReadRef.current(msg.room, msg._id);
+      } else if (!isActive) {
+        // Message landed in a room I'm not viewing: bump its badge live
+        setUnreadByRoom((prev) => ({ ...prev, [msg.room]: (prev[msg.room] || 0) + 1 }));
+      }
+    };
+    // This tab, or another tab, moved the read pointer forward
+    const onReadUpdated = ({ roomId } = {}) => {
+      if (!roomId) return;
+      setUnreadByRoom((prev) => (prev[roomId] ? { ...prev, [roomId]: 0 } : prev));
     };
     const onPresence = (list) => setOnline(list);
     const onRoomCreated = (room) => {
-      // Only public rooms are broadcast by the server
-      const joined =
-        String(room.createdBy) === String(user.id) ||
-        (room.members || []).some((m) => String(m) === String(user.id));
+      // Only public rooms are broadcast by the server, and only the creator is
+      // a member at creation time. createdBy is used purely to route the room
+      // into the right list; it grants no access (the server decides that).
+      const joined = String(room.createdBy) === String(user.id);
       const set = joined ? setRooms : setBrowse;
       set((prev) => (prev.some((r) => r._id === room._id) ? prev : [...prev, room]));
     };
@@ -60,18 +96,37 @@ export default function Chat({ user, socket, onLogout }) {
       if (!invite?._id) return;
       setInvites((prev) => (prev.some((i) => i._id === invite._id) ? prev : [invite, ...prev]));
     };
+    // I left, was removed, or the room was deleted: drop it everywhere. A room
+    // that is not in my list must not keep a badge or stay on screen.
+    const onRoomRemoved = ({ roomId } = {}) => {
+      if (!roomId) return;
+      setRooms((prev) => prev.filter((r) => r._id !== roomId));
+      setUnreadByRoom((prev) => {
+        if (!(roomId in prev)) return prev;
+        const next = { ...prev };
+        delete next[roomId];
+        return next;
+      });
+      if (activeRef.current?._id !== roomId) return;
+      // The open room just vanished: move to the next one, or to the placeholder
+      openRoomRef.current?.(roomsRef.current.find((r) => r._id !== roomId) || null);
+    };
 
     socket.on('message:new', onMessage);
     socket.on('presence', onPresence);
     socket.on('room:created', onRoomCreated);
     socket.on('typing', onTyping);
     socket.on('invite:received', onInvite);
+    socket.on('read_updated', onReadUpdated);
+    socket.on('room:removed', onRoomRemoved);
     return () => {
       socket.off('message:new', onMessage);
       socket.off('presence', onPresence);
       socket.off('room:created', onRoomCreated);
       socket.off('typing', onTyping);
       socket.off('invite:received', onInvite);
+      socket.off('read_updated', onReadUpdated);
+      socket.off('room:removed', onRoomRemoved);
     };
   }, [socket, user.username, user.id]);
 
@@ -90,11 +145,41 @@ export default function Chat({ user, socket, onLogout }) {
     else el.scrollTop = el.scrollHeight - prevHeight.current;
   }, [messages]);
 
+  // Clearing the badge is instant locally; the server pointer only moves while
+  // this tab is visible, so a hidden tab never silently consumes messages.
+  function markRead(roomId, messageId) {
+    setUnreadByRoom((prev) => (prev[roomId] ? { ...prev, [roomId]: 0 } : prev));
+    if (!messageId || document.visibilityState !== 'visible') return;
+    socket.emit('mark_read', { roomId, messageId }, () => {});
+  }
+  markReadRef.current = markRead;
+
+  // Coming back to a visible tab reads whatever is open in front of the user
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState !== 'visible') return;
+      const room = activeRef.current;
+      const last = messagesRef.current[messagesRef.current.length - 1];
+      if (room && last) markReadRef.current(room._id, last._id);
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
+
   async function openRoom(room) {
+    // No room to open: used when the open room disappears from under us
+    if (!room) {
+      setActive(null);
+      setMessages([]);
+      setHasMore(false);
+      return;
+    }
     if (active?._id === room._id) return;
-    if (active) socket.emit('room:leave', active._id);
+    // No room:leave here: the socket stays subscribed to every room I belong to,
+    // which is how background rooms keep counting while I read this one.
     setActive(room);
     setMessages([]);
+    markRead(room._id, null); // opening a room clears its badge right away
     setRoomError('');
     setInviteError('');
     setInviteNotice('');
@@ -106,11 +191,15 @@ export default function Chat({ user, socket, onLogout }) {
       scrollMode.current = 'bottom';
       setMessages(data.messages);
       setHasMore(data.hasMore);
+      // Remember up to the newest message the server returned
+      markRead(room._id, data.messages[data.messages.length - 1]?._id);
     } catch (err) {
       setRoomError(err.message);
       setHasMore(false);
     }
   }
+  // Socket listeners are registered once, so they call the latest version
+  openRoomRef.current = openRoom;
 
   async function joinRoom(room) {
     setRoomError('');
@@ -230,6 +319,11 @@ export default function Chat({ user, socket, onLogout }) {
                 # {r.name}
                 {r.isPrivate && <span className="lock" title="Private room"> 🔒</span>}
               </span>
+              {unreadByRoom[r._id] > 0 && (
+                <span className="badge" title={`${unreadByRoom[r._id]} unread messages`}>
+                  {unreadByRoom[r._id] > 99 ? '99+' : unreadByRoom[r._id]}
+                </span>
+              )}
             </li>
           ))}
           {!rooms.length && <li className="empty">No rooms yet. Create one below or browse public rooms.</li>}

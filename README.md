@@ -4,10 +4,12 @@
 - JWT auth (register / login), socket connections authenticated with the same token
 - Rooms: create and join
 - Room membership authorization: public rooms anyone can join, private rooms are invite only; only members can read history or send messages (checked server-side on every REST call and socket event)
+- A `Membership` document per (room, user) is the single source of truth for access, with `role: 'owner' | 'member'`; `Room.createdBy` is display data only and never grants access. The owner can remove members and delete the room; the owner cannot leave or be kicked
 - Private-room invites: members invite by username, invitees accept or decline, live delivery over Socket.io
 - Real-time messages saved to MongoDB
 - Cursor-based pagination ("Load older messages")
 - Typing indicators and online presence (multi-tab safe)
+- Per-room unread badges: server-side read pointer per (room, user), cleared on open and synced across tabs
 
 ## Run locally
 Requirements: Node 18+, MongoDB running locally (or an Atlas URI).
@@ -30,13 +32,15 @@ Open http://localhost:5173 in two different browsers (or one normal + one incogn
 ## Architecture
 React (Vite) <-> REST (auth, rooms, message history) + Socket.io (live events) <-> Express <-> MongoDB
 
-Socket events: `room:join` (with ack), `room:leave`, `message:send` (with ack), `message:new`, `typing`, `presence`, `room:created`, `invite:received`. Each connection also joins a personal `user:<userId>` room so the server can target invites.
+Socket events: `room:join` (with ack), `room:leave`, `message:send` (with ack), `mark_read` (`{ roomId, messageId }`, with ack), `message:new`, `read_updated`, `typing`, `presence`, `room:created`, `invite:received`, `room:removed` (`{ roomId }`, sent when you leave a room, are removed from it, or it is deleted). Each connection joins a personal `user:<userId>` room (used for invites and cross-tab `read_updated`) plus a `room:<roomId>` channel for every room the user belongs to, so badges update for rooms that are not currently open.
 
-REST: `GET /api/rooms` (joined rooms), `GET /api/rooms/browse` (public rooms to join), `POST /api/rooms` (`{ name, isPrivate }`), `POST /api/rooms/:id/join`, `GET /api/rooms/:id/messages` (members only), `POST /api/rooms/:id/invites` (`{ username }`, private rooms, members only), `GET /api/invites` (my pending invites), `POST /api/invites/:id/accept`, `POST /api/invites/:id/decline`.
+REST: `GET /api/rooms` (joined rooms, each with a computed `unread` count), `GET /api/rooms/browse` (public rooms to join), `POST /api/rooms` (`{ name, isPrivate }`), `POST /api/rooms/:id/join`, `POST /api/rooms/:id/leave` (not for the owner), `DELETE /api/rooms/:id/members/:userId` (owner only), `DELETE /api/rooms/:id` (owner only), `GET /api/rooms/:id/messages` (members only), `POST /api/rooms/:id/invites` (`{ username }`, private rooms, members only), `GET /api/invites` (my pending invites), `POST /api/invites/:id/accept`, `POST /api/invites/:id/decline`.
+
+Existing databases: `cd server && node scripts/migrate-members.js` creates a `Membership` for every legacy (room, user) pair and gives each room's creator the `owner` role. It is idempotent, never deletes rows, and never touches an existing `lastReadMessage`.
 
 ## Roadmap
 - [ ] Redis adapter for multi-server scaling
-- [ ] Read receipts
+- [x] Per-room read state and unread badges
 - [ ] Image / file sharing
 - [ ] Direct messages
 - [ ] Rate limiting

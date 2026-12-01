@@ -11,5 +11,7 @@ const messageSchema = new mongoose.Schema(
 
 // Fast "latest messages in a room" and pagination queries
 messageSchema.index({ room: 1, createdAt: -1 });
+// Unread counts scan one room in _id order: { room, _id > lastReadMessage }
+messageSchema.index({ room: 1, _id: 1 });
 
 export default mongoose.model('Message', messageSchema);
