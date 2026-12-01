@@ -4,7 +4,8 @@ import { api } from './api';
 const timeOf = (d) => new Date(d).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 export default function Chat({ user, socket, onLogout }) {
-  const [rooms, setRooms] = useState([]);
+  const [rooms, setRooms] = useState([]); // rooms I'm a member of
+  const [browse, setBrowse] = useState([]); // public rooms I can join
   const [active, setActive] = useState(null);
   const [messages, setMessages] = useState([]);
   const [hasMore, setHasMore] = useState(false);
@@ -12,6 +13,7 @@ export default function Chat({ user, socket, onLogout }) {
   const [typing, setTyping] = useState({}); // roomId -> [usernames]
   const [text, setText] = useState('');
   const [newRoom, setNewRoom] = useState('');
+  const [newRoomPrivate, setNewRoomPrivate] = useState(false);
   const [roomError, setRoomError] = useState('');
 
   const activeRef = useRef(null);
@@ -24,6 +26,7 @@ export default function Chat({ user, socket, onLogout }) {
   // Initial data + socket listeners
   useEffect(() => {
     api('/rooms').then(setRooms).catch(() => {});
+    api('/rooms/browse').then(setBrowse).catch(() => {});
 
     const onMessage = (msg) => {
       if (msg.room === activeRef.current?._id) {
@@ -32,7 +35,14 @@ export default function Chat({ user, socket, onLogout }) {
       }
     };
     const onPresence = (list) => setOnline(list);
-    const onRoomCreated = (room) => setRooms((prev) => (prev.some((r) => r._id === room._id) ? prev : [...prev, room]));
+    const onRoomCreated = (room) => {
+      // Only public rooms are broadcast by the server
+      const joined =
+        String(room.createdBy) === String(user.id) ||
+        (room.members || []).some((m) => String(m) === String(user.id));
+      const set = joined ? setRooms : setBrowse;
+      set((prev) => (prev.some((r) => r._id === room._id) ? prev : [...prev, room]));
+    };
     const onTyping = ({ roomId, username, isTyping }) => {
       if (username === user.username) return;
       setTyping((prev) => {
@@ -52,7 +62,7 @@ export default function Chat({ user, socket, onLogout }) {
       socket.off('room:created', onRoomCreated);
       socket.off('typing', onTyping);
     };
-  }, [socket, user.username]);
+  }, [socket, user.username, user.id]);
 
   // Re-join the active room after a reconnect
   useEffect(() => {
@@ -74,11 +84,31 @@ export default function Chat({ user, socket, onLogout }) {
     if (active) socket.emit('room:leave', active._id);
     setActive(room);
     setMessages([]);
-    socket.emit('room:join', room._id);
-    const data = await api(`/rooms/${room._id}/messages`);
-    scrollMode.current = 'bottom';
-    setMessages(data.messages);
-    setHasMore(data.hasMore);
+    setRoomError('');
+    socket.emit('room:join', room._id, (res) => {
+      if (res?.error) setRoomError(res.error);
+    });
+    try {
+      const data = await api(`/rooms/${room._id}/messages`);
+      scrollMode.current = 'bottom';
+      setMessages(data.messages);
+      setHasMore(data.hasMore);
+    } catch (err) {
+      setRoomError(err.message);
+      setHasMore(false);
+    }
+  }
+
+  async function joinRoom(room) {
+    setRoomError('');
+    try {
+      const joined = await api(`/rooms/${room._id}/join`, { method: 'POST' });
+      setBrowse((prev) => prev.filter((r) => r._id !== room._id));
+      setRooms((prev) => (prev.some((r) => r._id === room._id) ? prev : [...prev, joined]));
+      openRoom(joined);
+    } catch (err) {
+      setRoomError(err.message);
+    }
   }
 
   async function loadOlder() {
@@ -113,9 +143,13 @@ export default function Chat({ user, socket, onLogout }) {
     e.preventDefault();
     setRoomError('');
     try {
-      const room = await api('/rooms', { method: 'POST', body: { name: newRoom } });
+      const room = await api('/rooms', {
+        method: 'POST',
+        body: { name: newRoom, isPrivate: newRoomPrivate },
+      });
       setRooms((prev) => (prev.some((r) => r._id === room._id) ? prev : [...prev, room]));
       setNewRoom('');
+      setNewRoomPrivate(false);
       openRoom(room);
     } catch (err) {
       setRoomError(err.message);
@@ -135,20 +169,42 @@ export default function Chat({ user, socket, onLogout }) {
           <button className="link light" onClick={onLogout}>Log out</button>
         </div>
 
-        <h3>Rooms</h3>
+        <h3>Your rooms</h3>
         <ul className="rooms">
           {rooms.map((r) => (
             <li key={r._id} className={active?._id === r._id ? 'active' : ''} onClick={() => openRoom(r)}>
-              # {r.name}
+              <span>
+                # {r.name}
+                {r.isPrivate && <span className="lock" title="Private room"> 🔒</span>}
+              </span>
             </li>
           ))}
-          {!rooms.length && <li className="empty">No rooms yet. Create the first one below.</li>}
+          {!rooms.length && <li className="empty">No rooms yet. Create one below or browse public rooms.</li>}
+        </ul>
+
+        <h3>Browse rooms</h3>
+        <ul className="rooms browse">
+          {browse.map((r) => (
+            <li key={r._id}>
+              <span># {r.name}</span>
+              <button className="link join" onClick={() => joinRoom(r)}>Join</button>
+            </li>
+          ))}
+          {!browse.length && <li className="empty">No public rooms to join.</li>}
         </ul>
 
         <form className="new-room" onSubmit={createRoom}>
           <input placeholder="New room name" value={newRoom} onChange={(e) => setNewRoom(e.target.value)} />
           <button>Add</button>
         </form>
+        <label className="room-opt">
+          <input
+            type="checkbox"
+            checked={newRoomPrivate}
+            onChange={(e) => setNewRoomPrivate(e.target.checked)}
+          />
+          Private (invite only)
+        </label>
         {roomError && <div className="error small">{roomError}</div>}
 
         <h3>Online ({online.length})</h3>
@@ -164,7 +220,10 @@ export default function Chat({ user, socket, onLogout }) {
           <div className="placeholder">Pick a room on the left to start chatting.</div>
         ) : (
           <>
-            <header># {active.name}</header>
+            <header>
+              # {active.name}
+              {active.isPrivate && <span className="lock" title="Private room"> 🔒</span>}
+            </header>
             <div className="messages" ref={listRef}>
               {hasMore && <button className="link center" onClick={loadOlder}>Load older messages</button>}
               {!messages.length && <div className="placeholder small">No messages yet. Say hello.</div>}
