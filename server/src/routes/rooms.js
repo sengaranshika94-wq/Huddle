@@ -64,7 +64,7 @@ router.post('/', async (req, res) => {
     const isPrivate = req.body.isPrivate === true;
     if (!name) return res.status(400).json({ error: 'Room name is required' });
 
-    const room = await Room.create({ name, isPrivate, createdBy: req.user.id, members: [req.user.id] });
+    const room = await Room.create({ name, isPrivate, createdBy: req.user.id });
     // The creator's membership is what makes them a member, with the owner role
     await ensureMembership(room._id, req.user.id, 'owner');
     joinUserSocketsToRoom(req.app.get('io'), req.user.id, room._id);
@@ -85,14 +85,10 @@ router.post('/:id/join', async (req, res) => {
     if (await isRoomMember(room._id, req.user.id)) return res.json(room);
     if (room.isPrivate) return res.status(403).json({ error: 'This room is invite only' });
 
-    const joined = await Room.findByIdAndUpdate(
-      room._id,
-      { $addToSet: { members: req.user.id } },
-      { new: true }
-    );
-    await ensureMembership(joined._id, req.user.id);
-    joinUserSocketsToRoom(req.app.get('io'), req.user.id, joined._id);
-    res.json(joined);
+    // Joining is exactly "create my Membership": that row is the access grant
+    await ensureMembership(room._id, req.user.id);
+    joinUserSocketsToRoom(req.app.get('io'), req.user.id, room._id);
+    res.json(room);
   } catch {
     res.status(500).json({ error: 'Could not join room' });
   }
@@ -112,12 +108,8 @@ router.post('/:id/leave', async (req, res) => {
       return res.status(400).json({ error: 'You own this room, so you cannot leave it. Delete it instead.' });
     }
 
-    // Deleting the membership is the only thing that revokes access; the legacy
-    // members array is kept in step until it is dropped.
-    await Promise.all([
-      Room.updateOne({ _id: room._id }, { $pull: { members: req.user.id } }),
-      Membership.deleteOne({ _id: membership._id }),
-    ]);
+    // Deleting the membership is the only thing that revokes access
+    await Membership.deleteOne({ _id: membership._id });
 
     const io = req.app.get('io');
     removeUserSocketsFromRoom(io, req.user.id, room._id);
@@ -149,10 +141,7 @@ router.delete('/:id/members/:userId', async (req, res) => {
       return res.status(400).json({ error: 'The room owner cannot be removed' });
     }
 
-    await Promise.all([
-      Room.updateOne({ _id: room._id }, { $pull: { members: userId } }),
-      Membership.deleteOne({ _id: target._id }),
-    ]);
+    await Membership.deleteOne({ _id: target._id });
 
     const io = req.app.get('io');
     // Their live sockets leave the channel, so no further message:new reaches them

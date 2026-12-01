@@ -36,7 +36,7 @@ Socket events: `room:join` (with ack), `room:leave`, `message:send` (with ack), 
 
 REST: `GET /api/rooms` (joined rooms, each with a computed `unread` count), `GET /api/rooms/browse` (public rooms to join), `POST /api/rooms` (`{ name, isPrivate }`), `POST /api/rooms/:id/join`, `POST /api/rooms/:id/leave` (not for the owner), `DELETE /api/rooms/:id/members/:userId` (owner only), `DELETE /api/rooms/:id` (owner only), `GET /api/rooms/:id/messages` (members only), `POST /api/rooms/:id/invites` (`{ username }`, private rooms, members only), `GET /api/invites` (my pending invites), `POST /api/invites/:id/accept`, `POST /api/invites/:id/decline`.
 
-Existing databases: `cd server && node scripts/migrate-members.js` creates a `Membership` for every legacy (room, user) pair and gives each room's creator the `owner` role. It is idempotent, never deletes rows, and never touches an existing `lastReadMessage`.
+Existing databases: `cd server && node scripts/migrate-members.js` ensures every room's creator holds a `Membership` with the `owner` role. It is idempotent, never deletes rows, and never touches an existing `lastReadMessage`.
 
 ## Roadmap
 - [ ] Redis adapter for multi-server scaling

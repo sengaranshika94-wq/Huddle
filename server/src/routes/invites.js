@@ -41,7 +41,7 @@ router.post('/rooms/:id/invites', requireAuth, async (req, res) => {
       invitedUser: invitee._id,
       invitedBy: req.user.id,
     });
-    // Only expose room name/privacy to the invitee, never the members array
+    // Only expose room name/privacy to the invitee, never internal room fields
     await invite.populate([
       { path: 'room', select: 'name isPrivate' },
       { path: 'invitedBy', select: 'username' },
@@ -98,7 +98,6 @@ router.post('/invites/:id/accept', requireAuth, async (req, res) => {
     // ensureMembership rides the unique {room,user} index, so even a duplicate
     // accept can never produce a second Membership document.
     await ensureMembership(room._id, req.user.id);
-    await Room.updateOne({ _id: room._id }, { $addToSet: { members: req.user.id } });
     joinUserSocketsToRoom(req.app.get('io'), req.user.id, room._id);
     res.json(room);
   } catch {

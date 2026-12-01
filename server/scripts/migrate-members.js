@@ -1,114 +1,91 @@
-// One-off, idempotent migration for the Membership collection.
+// Idempotent repair for the Membership collection: every room's creator must
+// hold a Membership with role 'owner'.
 //
-//   1. every (room, user) pair still listed in Room.members gets a Membership
-//   2. every room's createdBy user gets a Membership with role 'owner'
-//      (an existing Membership is promoted; lastReadMessage is never touched)
-//
-// Safe to run any number of times. It never deletes anything and never
-// overwrites a read pointer. Run from the server directory:
+// Access is decided solely by the existence of a Membership for (room, user),
+// so this script only creates a missing creator membership or flips that row's
+// role to 'owner'. It never deletes anything and never touches
+// lastReadMessage. Run from the server directory:
 //
 //   node scripts/migrate-members.js
 import 'dotenv/config';
 import mongoose from 'mongoose';
 import Room from '../src/models/Room.js';
-import Membership, { syncMembershipsFromRooms } from '../src/models/Membership.js';
+import Membership from '../src/models/Membership.js';
 
 const startedAt = Date.now();
-
-const roomIds = async () => (await Room.find().select('_id')).map((r) => r._id);
-
-// Count rooms whose creator has no 'owner' membership row
-async function roomsWithoutOwner(ids) {
-  const owners = await Membership.find({ room: { $in: ids }, role: 'owner' }).select('room user');
-  const ownerPairs = new Set(owners.map((m) => `${m.room}:${m.user}`));
-  const rooms = await Room.find({ _id: { $in: ids } }).select('createdBy');
-  return rooms.filter((r) => r.createdBy && !ownerPairs.has(`${r._id}:${r.createdBy}`)).length;
-}
 
 try {
   await mongoose.connect(process.env.MONGO_URI);
 
-  // ---- before -------------------------------------------------------------
-  const ids = await roomIds();
-  const beforeMemberships = await Membership.find({ room: { $in: ids } }).select(
-    'room user role lastReadMessage'
-  );
-  const readPointersBefore = new Map(
-    beforeMemberships.map((m) => [String(m._id), String(m.lastReadMessage ?? '')])
-  );
-  const membershipsBefore = beforeMemberships.length;
-  const ownersBefore = beforeMemberships.filter((m) => m.role === 'owner').length;
-  const withoutOwnerBefore = await roomsWithoutOwner(ids);
+  const rooms = await Room.find().select('createdBy');
+  const before = await Membership.find().select('lastReadMessage');
+  const readBefore = new Map(before.map((m) => [String(m._id), String(m.lastReadMessage ?? '')]));
 
-  // Legacy (room, user) pairs this migration is responsible for
-  const rooms = await Room.find().select('members createdBy');
-  const knownPairs = new Set(beforeMemberships.map((m) => `${m.room}:${m.user}`));
-  let legacyPairs = 0;
-  let legacyMissingBefore = 0;
+  const inserts = [];
+  const promotions = [];
   for (const room of rooms) {
-    const userIds = new Set((room.members || []).map((m) => String(m)));
-    if (room.createdBy) userIds.add(String(room.createdBy));
-    for (const userId of userIds) {
-      legacyPairs += 1;
-      if (!knownPairs.has(`${room._id}:${userId}`)) legacyMissingBefore += 1;
-    }
+    if (!room.createdBy) continue;
+    inserts.push({
+      updateOne: {
+        filter: { room: room._id, user: room.createdBy },
+        update: { $setOnInsert: { joinedAt: new Date(), role: 'owner' } },
+        upsert: true,
+      },
+    });
+    // Existing row: promote without disturbing the read pointer
+    promotions.push({
+      updateOne: {
+        filter: { room: room._id, user: room.createdBy, role: { $ne: 'owner' } },
+        update: { $set: { role: 'owner' } },
+      },
+    });
   }
 
-  // ---- migrate ------------------------------------------------------------
-  const result = await syncMembershipsFromRooms();
-
-  // Documents created before `role` existed: make the field explicit so it can
-  // be queried. Owners were already promoted above, so they are not affected.
+  const created = inserts.length
+    ? (await Membership.bulkWrite(inserts, { ordered: false })).upsertedCount || 0
+    : 0;
+  const promoted = promotions.length
+    ? (await Membership.bulkWrite(promotions, { ordered: false })).modifiedCount || 0
+    : 0;
+  // Rows created before `role` existed: make the field explicit ('member'
+  // cannot overwrite an owner, because creators were promoted just above).
   const normalized = await Membership.updateMany(
     { role: { $exists: false } },
     { $set: { role: 'member' } }
   );
 
-  // ---- after --------------------------------------------------------------
-  const afterMemberships = await Membership.find({ room: { $in: ids } }).select(
-    'room user role lastReadMessage'
+  const after = await Membership.find();
+  const owners = new Set(
+    after.filter((m) => m.role === 'owner').map((m) => `${m.room}:${m.user}`)
   );
-  const afterPairs = new Set(afterMemberships.map((m) => `${m.room}:${m.user}`));
-  let legacyMissingAfter = 0;
-  for (const room of rooms) {
-    const userIds = new Set((room.members || []).map((m) => String(m)));
-    if (room.createdBy) userIds.add(String(room.createdBy));
-    for (const userId of userIds) {
-      if (!afterPairs.has(`${room._id}:${userId}`)) legacyMissingAfter += 1;
-    }
+  const missingOwners = rooms.filter(
+    (r) => r.createdBy && !owners.has(`${r._id}:${r.createdBy}`)
+  );
+  let readChanged = 0;
+  for (const m of after) {
+    const prior = readBefore.get(String(m._id));
+    if (prior === undefined) continue; // created by this run: no history
+    if (prior !== String(m.lastReadMessage ?? '')) readChanged += 1;
   }
-  const ownersAfter = afterMemberships.filter((m) => m.role === 'owner').length;
-  const withoutOwnerAfter = await roomsWithoutOwner(ids);
+  const invalidRoles = await Membership.countDocuments({ role: { $nin: ['owner', 'member'] } });
 
-  // Read pointers must be byte-for-byte what they were before this script ran
-  let readPointersChanged = 0;
-  for (const m of afterMemberships) {
-    const before = readPointersBefore.get(String(m._id));
-    if (before === undefined) continue; // newly created membership: no history
-    if (before !== String(m.lastReadMessage ?? '')) readPointersChanged += 1;
-  }
-
-  console.log('Migration report');
+  console.log('Membership repair report');
   console.log(`  rooms scanned ............................. ${rooms.length}`);
-  console.log(`  legacy (room, user) pairs ................. ${legacyPairs}`);
-  console.log(`  memberships before ........................ ${membershipsBefore} (owners ${ownersBefore})`);
-  console.log(`  memberships created ....................... ${result.created}`);
-  console.log(`  existing memberships promoted to owner .... ${result.promoted}`);
+  console.log(`  creator memberships created ............... ${created}`);
+  console.log(`  existing creator memberships promoted ..... ${promoted}`);
   console.log(`  memberships with missing role set .......... ${normalized.modifiedCount}`);
-  console.log(`  memberships after ......................... ${afterMemberships.length} (owners ${ownersAfter})`);
-  console.log(`  legacy pairs with no membership before .... ${legacyMissingBefore}`);
-  console.log(`  legacy pairs with no membership after ..... ${legacyMissingAfter}`);
-  console.log(`  rooms whose creator is not owner before ... ${withoutOwnerBefore}`);
-  console.log(`  rooms whose creator is not owner after .... ${withoutOwnerAfter}`);
-  console.log(`  lastReadMessage values changed ............ ${readPointersChanged}`);
+  console.log(`  total memberships ......................... ${after.length} (owners ${owners.size})`);
+  console.log(`  rooms whose creator is not owner .......... ${missingOwners.length}`);
+  console.log(`  membership with invalid role .............. ${invalidRoles}`);
+  console.log(`  lastReadMessage values changed ............ ${readChanged}`);
   console.log(`  duration .................................. ${Date.now() - startedAt}ms`);
 
-  const ok = legacyMissingAfter === 0 && withoutOwnerAfter === 0 && readPointersChanged === 0;
-  console.log(ok ? '\nMigration OK' : '\nMigration INCOMPLETE, see counts above');
+  const ok = missingOwners.length === 0 && readChanged === 0 && invalidRoles === 0;
+  console.log(ok ? '\nRepair OK' : '\nRepair INCOMPLETE, see counts above');
   await mongoose.disconnect();
   process.exit(ok ? 0 : 1);
 } catch (err) {
-  console.error('Migration failed:', err.message);
+  console.error('Repair failed:', err.message);
   await mongoose.disconnect().catch(() => {});
   process.exit(1);
 }

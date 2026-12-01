@@ -1,5 +1,4 @@
 import mongoose from 'mongoose';
-import Room from './Room.js';
 
 // One document per (room, user): a document existing IS the authorization to
 // read/send in that room. It also carries the user's read pointer and role, so
@@ -27,7 +26,7 @@ const Membership = mongoose.model('Membership', membershipSchema);
 export default Membership;
 
 // The only authorization primitive: a Membership document for (room, user).
-// Nothing else (Room.createdBy, Room.members, client input) may grant access.
+// Nothing else (Room.createdBy, client input, socket rooms) may grant access.
 export async function findMembership(roomId, userId) {
   if (!mongoose.isValidObjectId(roomId) || !mongoose.isValidObjectId(userId)) return null;
   return Membership.findOne({ room: roomId, user: userId });
@@ -51,52 +50,4 @@ export async function ensureMembership(roomId, userId, role = 'member') {
     if (err?.code === 11000) return Membership.findOne({ room: roomId, user: userId });
     throw err;
   }
-}
-
-// Migration step (also runs at boot while Room.members still exists): make sure
-// every (room, user) pair in the legacy arrays has a Membership, and that each
-// room's creator holds the 'owner' role. Idempotent: it only inserts missing
-// docs, promotes the creator, and never touches an existing read pointer.
-export async function syncMembershipsFromRooms() {
-  const rooms = await Room.find().select('members createdBy');
-  const inserts = [];
-  const promotions = [];
-
-  for (const room of rooms) {
-    const userIds = new Set((room.members || []).map((m) => String(m)));
-    // The creator is always a member, even if the legacy array predates that
-    if (room.createdBy) userIds.add(String(room.createdBy));
-    for (const userId of userIds) {
-      const isOwner = Boolean(room.createdBy) && String(room.createdBy) === userId;
-      inserts.push({
-        updateOne: {
-          filter: { room: room._id, user: userId },
-          update: { $setOnInsert: { joinedAt: new Date(), role: isOwner ? 'owner' : 'member' } },
-          upsert: true,
-        },
-      });
-      // Existing docs: promote the creator without disturbing lastReadMessage
-      if (isOwner) {
-        promotions.push({
-          updateOne: {
-            filter: { room: room._id, user: userId, role: { $ne: 'owner' } },
-            update: { $set: { role: 'owner' } },
-          },
-        });
-      }
-    }
-  }
-
-  let created = 0;
-  if (inserts.length) {
-    const inserted = await Membership.bulkWrite(inserts, { ordered: false });
-    created = inserted.upsertedCount || 0;
-  }
-  let promoted = 0;
-  if (promotions.length) {
-    const updated = await Membership.bulkWrite(promotions, { ordered: false });
-    promoted = updated.modifiedCount || 0;
-  }
-
-  return { rooms: rooms.length, created, promoted, total: await Membership.countDocuments() };
 }

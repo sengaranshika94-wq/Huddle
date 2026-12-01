@@ -17,7 +17,7 @@ const onlineList = () => [...onlineCounts.keys()].map((id) => usernames.get(id))
 
 // Returns the room only if the user has a Membership for it; otherwise null.
 // This is the only access check for socket events: a Membership document is
-// the source of truth, never Room.createdBy or Room.members.
+// the source of truth, never Room.createdBy or client input.
 async function memberRoom(roomId, userId) {
   if (!mongoose.isValidObjectId(roomId)) return null;
   const [room, membership] = await Promise.all([
