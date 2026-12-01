@@ -6,6 +6,7 @@ import mongoose from 'mongoose';
 import { Server } from 'socket.io';
 import authRoutes from './routes/auth.js';
 import roomRoutes from './routes/rooms.js';
+import inviteRoutes from './routes/invites.js';
 import { registerSocket } from './socket.js';
 
 const app = express();
@@ -18,6 +19,7 @@ app.set('io', io);
 
 app.use('/api/auth', authRoutes);
 app.use('/api/rooms', roomRoutes);
+app.use('/api', inviteRoutes);
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
 
 registerSocket(io);

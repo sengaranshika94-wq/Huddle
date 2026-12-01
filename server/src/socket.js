@@ -32,6 +32,8 @@ export function registerSocket(io) {
 
     onlineCounts.set(id, (onlineCounts.get(id) || 0) + 1);
     usernames.set(id, username);
+    // Personal room so the server can target this user (e.g. live invites)
+    socket.join(`user:${id}`);
     io.emit('presence', onlineList());
 
     // Socket rooms are only joined after a server-side membership check

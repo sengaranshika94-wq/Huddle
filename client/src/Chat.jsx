@@ -15,6 +15,10 @@ export default function Chat({ user, socket, onLogout }) {
   const [newRoom, setNewRoom] = useState('');
   const [newRoomPrivate, setNewRoomPrivate] = useState(false);
   const [roomError, setRoomError] = useState('');
+  const [invites, setInvites] = useState([]); // my pending invites
+  const [inviteName, setInviteName] = useState('');
+  const [inviteError, setInviteError] = useState('');
+  const [inviteNotice, setInviteNotice] = useState('');
 
   const activeRef = useRef(null);
   activeRef.current = active;
@@ -27,6 +31,7 @@ export default function Chat({ user, socket, onLogout }) {
   useEffect(() => {
     api('/rooms').then(setRooms).catch(() => {});
     api('/rooms/browse').then(setBrowse).catch(() => {});
+    api('/invites').then(setInvites).catch(() => {});
 
     const onMessage = (msg) => {
       if (msg.room === activeRef.current?._id) {
@@ -51,16 +56,22 @@ export default function Chat({ user, socket, onLogout }) {
         return { ...prev, [roomId]: [...current] };
       });
     };
+    const onInvite = (invite) => {
+      if (!invite?._id) return;
+      setInvites((prev) => (prev.some((i) => i._id === invite._id) ? prev : [invite, ...prev]));
+    };
 
     socket.on('message:new', onMessage);
     socket.on('presence', onPresence);
     socket.on('room:created', onRoomCreated);
     socket.on('typing', onTyping);
+    socket.on('invite:received', onInvite);
     return () => {
       socket.off('message:new', onMessage);
       socket.off('presence', onPresence);
       socket.off('room:created', onRoomCreated);
       socket.off('typing', onTyping);
+      socket.off('invite:received', onInvite);
     };
   }, [socket, user.username, user.id]);
 
@@ -85,6 +96,8 @@ export default function Chat({ user, socket, onLogout }) {
     setActive(room);
     setMessages([]);
     setRoomError('');
+    setInviteError('');
+    setInviteNotice('');
     socket.emit('room:join', room._id, (res) => {
       if (res?.error) setRoomError(res.error);
     });
@@ -108,6 +121,46 @@ export default function Chat({ user, socket, onLogout }) {
       openRoom(joined);
     } catch (err) {
       setRoomError(err.message);
+    }
+  }
+
+  async function acceptInvite(invite) {
+    setRoomError('');
+    try {
+      const room = await api(`/invites/${invite._id}/accept`, { method: 'POST' });
+      setInvites((prev) => prev.filter((i) => i._id !== invite._id));
+      setRooms((prev) => (prev.some((r) => r._id === room._id) ? prev : [...prev, room]));
+      openRoom(room);
+    } catch (err) {
+      setRoomError(err.message);
+    }
+  }
+
+  async function declineInvite(invite) {
+    setRoomError('');
+    try {
+      await api(`/invites/${invite._id}/decline`, { method: 'POST' });
+      setInvites((prev) => prev.filter((i) => i._id !== invite._id));
+    } catch (err) {
+      setRoomError(err.message);
+    }
+  }
+
+  async function inviteUser(e) {
+    e.preventDefault();
+    if (!active || !inviteName.trim()) return;
+    setInviteError('');
+    setInviteNotice('');
+    const username = inviteName.trim();
+    try {
+      await api(`/rooms/${active._id}/invites`, {
+        method: 'POST',
+        body: { username },
+      });
+      setInviteName('');
+      setInviteNotice(`Invite sent to ${username}.`);
+    } catch (err) {
+      setInviteError(err.message);
     }
   }
 
@@ -182,6 +235,26 @@ export default function Chat({ user, socket, onLogout }) {
           {!rooms.length && <li className="empty">No rooms yet. Create one below or browse public rooms.</li>}
         </ul>
 
+        <h3>Invites</h3>
+        <ul className="rooms invites">
+          {invites.map((inv) => (
+            <li key={inv._id}>
+              <span>
+                # {inv.room?.name || 'Room'}
+                {inv.room?.isPrivate && <span className="lock" title="Private room"> 🔒</span>}
+                {inv.invitedBy?.username && (
+                  <span className="invite-by"> · by {inv.invitedBy.username}</span>
+                )}
+              </span>
+              <span className="invite-actions">
+                <button className="link join" onClick={() => acceptInvite(inv)}>Accept</button>
+                <button className="link" onClick={() => declineInvite(inv)}>Decline</button>
+              </span>
+            </li>
+          ))}
+          {!invites.length && <li className="empty">No pending invites.</li>}
+        </ul>
+
         <h3>Browse rooms</h3>
         <ul className="rooms browse">
           {browse.map((r) => (
@@ -220,10 +293,27 @@ export default function Chat({ user, socket, onLogout }) {
           <div className="placeholder">Pick a room on the left to start chatting.</div>
         ) : (
           <>
-            <header>
-              # {active.name}
-              {active.isPrivate && <span className="lock" title="Private room"> 🔒</span>}
+            <header className="room-header">
+              <span>
+                # {active.name}
+                {active.isPrivate && <span className="lock" title="Private room"> 🔒</span>}
+              </span>
+              {active.isPrivate && (
+                <form className="invite-form" onSubmit={inviteUser}>
+                  <input
+                    placeholder="Invite username"
+                    value={inviteName}
+                    onChange={(e) => setInviteName(e.target.value)}
+                  />
+                  <button className="primary">Invite</button>
+                </form>
+              )}
             </header>
+            {(inviteError || inviteNotice) && (
+              <div className={`invite-feedback ${inviteError ? 'bad' : 'ok'}`}>
+                {inviteError || inviteNotice}
+              </div>
+            )}
             <div className="messages" ref={listRef}>
               {hasMore && <button className="link center" onClick={loadOlder}>Load older messages</button>}
               {!messages.length && <div className="placeholder small">No messages yet. Say hello.</div>}
