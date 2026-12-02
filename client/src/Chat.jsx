@@ -3,6 +3,18 @@ import { api } from './api';
 
 const timeOf = (d) => new Date(d).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
+// A message's sender can be a populated object, a bare id, or null (deleted account)
+const senderIdOf = (m) => String(m?.sender?._id ?? m?.sender ?? '');
+
+// Turn the /reads response into a userId -> lastReadMessage map
+const readsToMap = (reads) => {
+  const map = {};
+  for (const r of reads) {
+    if (r?.user?._id) map[String(r.user._id)] = r.lastReadMessage;
+  }
+  return map;
+};
+
 export default function Chat({ user, socket, onLogout }) {
   const [rooms, setRooms] = useState([]); // rooms I'm a member of
   const [unreadByRoom, setUnreadByRoom] = useState({}); // roomId -> unread count
@@ -22,6 +34,7 @@ export default function Chat({ user, socket, onLogout }) {
   const [inviteNotice, setInviteNotice] = useState('');
   const [members, setMembers] = useState([]); // members of the active room
   const [membersOpen, setMembersOpen] = useState(false);
+  const [readsByUser, setReadsByUser] = useState({}); // userId -> lastReadMessage (string or null)
   const [membersError, setMembersError] = useState('');
   const [memberActionError, setMemberActionError] = useState('');
 
@@ -56,8 +69,7 @@ export default function Chat({ user, socket, onLogout }) {
       const isActive = msg.room === activeRef.current?._id;
       const visible = document.visibilityState === 'visible';
       const mine =
-        String(msg.sender?._id ?? msg.sender) === String(user.id) ||
-        msg.sender?.username === user.username;
+        senderIdOf(msg) === String(user.id) || msg.sender?.username === user.username;
 
       if (isActive) {
         scrollMode.current = 'bottom';
@@ -120,6 +132,15 @@ export default function Chat({ user, socket, onLogout }) {
     const onMembersChanged = ({ roomId } = {}) => {
       if (!roomId || roomId !== activeRef.current?._id) return;
       loadMembersRef.current(roomId);
+      // A member may have left, so reload reads so removed users disappear
+      api(`/rooms/${roomId}/reads`)
+        .then((reads) => setReadsByUser(readsToMap(reads)))
+        .catch(() => {});
+    };
+    // A member moved their read pointer; update the local readsByUser for that user
+    const onRoomRead = ({ roomId, userId, messageId } = {}) => {
+      if (!roomId || !userId || roomId !== activeRef.current?._id) return;
+      setReadsByUser((prev) => ({ ...prev, [String(userId)]: messageId }));
     };
 
     socket.on('message:new', onMessage);
@@ -130,6 +151,7 @@ export default function Chat({ user, socket, onLogout }) {
     socket.on('read_updated', onReadUpdated);
     socket.on('room:removed', onRoomRemoved);
     socket.on('room:members_changed', onMembersChanged);
+    socket.on('room:read', onRoomRead);
     return () => {
       socket.off('message:new', onMessage);
       socket.off('presence', onPresence);
@@ -139,6 +161,7 @@ export default function Chat({ user, socket, onLogout }) {
       socket.off('read_updated', onReadUpdated);
       socket.off('room:removed', onRoomRemoved);
       socket.off('room:members_changed', onMembersChanged);
+      socket.off('room:read', onRoomRead);
     };
   }, [socket, user.username, user.id]);
 
@@ -156,6 +179,12 @@ export default function Chat({ user, socket, onLogout }) {
     if (scrollMode.current === 'bottom') el.scrollTop = el.scrollHeight;
     else el.scrollTop = el.scrollHeight - prevHeight.current;
   }, [messages]);
+
+  // Also keep the view at the bottom when the Seen label appears, so it is visible
+  useEffect(() => {
+    const el = listRef.current;
+    if (el && scrollMode.current === 'bottom') el.scrollTop = el.scrollHeight;
+  }, [readsByUser]);
 
   // Clearing the badge is instant locally; the server pointer only moves while
   // this tab is visible, so a hidden tab never silently consumes messages.
@@ -226,14 +255,19 @@ export default function Chat({ user, socket, onLogout }) {
   }
   loadMembersRef.current = loadMembers;
 
-  // The list always comes from the server, so roles are never guessed locally
+  // The member list and read pointers always come from the server
   useEffect(() => {
+    setReadsByUser({});
     if (!active) {
       setMembers([]);
       setMembersError('');
       return;
     }
     loadMembersRef.current(active._id);
+    // Load read pointers when the room opens so Seen labels can render
+    api(`/rooms/${active._id}/reads`)
+      .then((reads) => setReadsByUser(readsToMap(reads)))
+      .catch(() => {});
   }, [active?._id]);
 
   async function leaveRoom() {
@@ -372,6 +406,26 @@ export default function Chat({ user, socket, onLogout }) {
   }
 
   const typers = (active && typing[active._id]) || [];
+
+  // My most recent message in the open room: the Seen label is attached to it
+  let myLatestMessage = null;
+  if (active) {
+    for (const m of messages) {
+      if (senderIdOf(m) !== String(user.id)) continue;
+      if (!myLatestMessage || String(m._id) > String(myLatestMessage._id)) myLatestMessage = m;
+    }
+  }
+
+  // How many OTHER members have read at least up to my latest message
+  let seenCount = 0;
+  if (myLatestMessage) {
+    const myId = String(user.id);
+    for (const [uid, lastRead] of Object.entries(readsByUser)) {
+      if (uid === myId || !lastRead) continue;
+      if (String(lastRead) >= String(myLatestMessage._id)) seenCount += 1;
+    }
+  }
+
   const myMembership = members.find((m) => String(m.user._id) === String(user.id));
   const iAmOwner = myMembership
     ? myMembership.role === 'owner'
@@ -500,12 +554,20 @@ export default function Chat({ user, socket, onLogout }) {
                 {hasMore && <button className="link center" onClick={loadOlder}>Load older messages</button>}
                 {!messages.length && <div className="placeholder small">No messages yet. Say hello.</div>}
                 {messages.map((m) => {
-                  const mine = m.sender._id === user.id || m.sender.username === user.username;
+                  // sender can be null when the author's account was deleted
+                  const mine = senderIdOf(m) === String(user.id);
+                  const showSeen =
+                    mine && myLatestMessage && m._id === myLatestMessage._id && seenCount > 0;
                   return (
                     <div key={m._id} className={`msg ${mine ? 'mine' : ''}`}>
-                      {!mine && <div className="who">{m.sender.username}</div>}
+                      {!mine && <div className="who">{m.sender?.username || 'Deleted user'}</div>}
                       <div className="bubble">{m.text}</div>
                       <div className="time">{timeOf(m.createdAt)}</div>
+                      {showSeen && (
+                        <div className="msg-seen">
+                          {members.length === 2 ? 'Seen' : `Seen by ${seenCount}`}
+                        </div>
+                      )}
                     </div>
                   );
                 })}

@@ -167,6 +167,12 @@ export function registerSocket(io) {
             roomId: String(room._id),
             messageId: String(message._id),
           });
+          // Notify the room channel so every member can update their Seen label
+          io.to(roomChannel(room._id)).emit('room:read', {
+            roomId: String(room._id),
+            userId: String(id),
+            messageId: String(message._id),
+          });
         }
         ack?.({ ok: true });
       } catch {

@@ -132,6 +132,32 @@ router.get('/:id/members', async (req, res) => {
   }
 });
 
+// Read pointers for every membership in a room. Members only; non-members
+// get 403, missing or invalid rooms get 404. `lastReadMessage` may be null.
+router.get('/:id/reads', async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ error: 'Room not found' });
+  try {
+    const room = await Room.findById(req.params.id).select('_id');
+    if (!room) return res.status(404).json({ error: 'Room not found' });
+    if (!(await isRoomMember(room._id, req.user.id))) {
+      return res.status(403).json({ error: 'You are not a member of this room' });
+    }
+
+    const memberships = await Membership.find({ room: room._id })
+      .populate('user', 'username');
+
+    res.json(
+      memberships.map((m) => ({
+        user: { _id: m.user?._id, username: m.user?.
+          username },
+        lastReadMessage: m.lastReadMessage ? String(m.lastReadMessage) : null,
+      }))
+    );
+  } catch {
+    res.status(500).json({ error: 'Could not load read state' });
+  }
+});
+
 // Leave a room you joined. The owner cannot leave: deleting the room is the
 // only way out, so a room never ends up owned by somebody who is not in it.
 router.post('/:id/leave', async (req, res) => {
