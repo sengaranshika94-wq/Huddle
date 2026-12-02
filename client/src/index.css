@@ -88,7 +88,9 @@ button.link.join { color: var(--green); font-size: 13px; padding: 2px 4px; }
 .member-name { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
 .you { color: var(--muted); font-size: 12px; }
 .owner-badge { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--brand); background: #e6ebff; padding: 2px 6px; border-radius: 999px; }
+.member-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
 button.link.remove { color: var(--danger); padding: 2px 4px; font-size: 12px; }
+button.link.message { color: var(--brand); padding: 2px 4px; font-size: 12px; }
 .member-empty { color: var(--muted); font-size: 13px; }
 .danger-btn { background: var(--danger); width: 100%; margin-top: auto; }
 .danger-btn:hover { background: #a93226; }

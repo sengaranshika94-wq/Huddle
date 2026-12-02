@@ -38,7 +38,18 @@ router.get('/', async (req, res) => {
           sender: { $ne: req.user.id },
           ...(lastRead ? { _id: { $gt: lastRead } } : {}),
         });
-        return { ...room.toObject(), unread };
+        const data = { ...room.toObject(), type: room.type || 'room', unread };
+        if (data.type === 'dm') {
+          // The peer comes from the other Membership; a deleted account is null
+          const other = await Membership.findOne({
+            room: room._id,
+            user: { $ne: req.user.id },
+          }).populate('user', 'username');
+          data.otherUser = other?.user
+            ? { _id: other.user._id, username: other.user.username }
+            : null;
+        }
+        return data;
       })
     );
 
@@ -53,6 +64,7 @@ router.get('/browse', async (req, res) => {
   const myRoomIds = await Membership.distinct('room', { user: req.user.id });
   const rooms = await Room.find({
     isPrivate: { $ne: true },
+    type: { $ne: 'dm' },
     _id: { $nin: myRoomIds },
   }).sort({ createdAt: 1 });
   res.json(rooms);
@@ -68,8 +80,8 @@ router.post('/', async (req, res) => {
     // The creator's membership is what makes them a member, with the owner role
     await ensureMembership(room._id, req.user.id, 'owner');
     joinUserSocketsToRoom(req.app.get('io'), req.user.id, room._id);
-    // Only public rooms are announced; private ones stay invisible to non-members
-    if (!room.isPrivate) req.app.get('io').emit('room:created', room);
+    // Only public rooms are announced; private ones (and DMs) stay invisible
+    if (!room.isPrivate && room.type !== 'dm') req.app.get('io').emit('room:created', room);
     res.status(201).json(room);
   } catch (err) {
     if (err.code === 11000) return res.status(409).json({ error: 'A room with that name already exists' });
@@ -82,6 +94,7 @@ router.post('/:id/join', async (req, res) => {
   try {
     const room = await Room.findById(req.params.id);
     if (!room) return res.status(404).json({ error: 'Room not found' });
+    if (room.type === 'dm') return res.status(400).json({ error: 'Not available in direct messages' });
     if (await isRoomMember(room._id, req.user.id)) return res.json(room);
     if (room.isPrivate) return res.status(403).json({ error: 'This room is invite only' });
 
@@ -163,8 +176,9 @@ router.get('/:id/reads', async (req, res) => {
 router.post('/:id/leave', async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ error: 'Room not found' });
   try {
-    const room = await Room.findById(req.params.id).select('_id');
+    const room = await Room.findById(req.params.id).select('_id type');
     if (!room) return res.status(404).json({ error: 'Room not found' });
+    if (room.type === 'dm') return res.status(400).json({ error: 'Not available in direct messages' });
 
     const membership = await findMembership(room._id, req.user.id);
     if (!membership) return res.status(404).json({ error: 'You are not a member of this room' });
@@ -195,8 +209,9 @@ router.delete('/:id/members/:userId', async (req, res) => {
     return res.status(404).json({ error: 'Room or member not found' });
   }
   try {
-    const room = await Room.findById(id).select('_id');
+    const room = await Room.findById(id).select('_id type');
     if (!room) return res.status(404).json({ error: 'Room not found' });
+    if (room.type === 'dm') return res.status(400).json({ error: 'Not available in direct messages' });
 
     const caller = await findMembership(room._id, req.user.id);
     if (!caller || caller.role !== 'owner') {
@@ -227,8 +242,9 @@ router.delete('/:id/members/:userId', async (req, res) => {
 router.delete('/:id', async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ error: 'Room not found' });
   try {
-    const room = await Room.findById(req.params.id).select('_id');
+    const room = await Room.findById(req.params.id).select('_id type');
     if (!room) return res.status(404).json({ error: 'Room not found' });
+    if (room.type === 'dm') return res.status(400).json({ error: 'Not available in direct messages' });
 
     const membership = await findMembership(room._id, req.user.id);
     if (!membership || membership.role !== 'owner') {

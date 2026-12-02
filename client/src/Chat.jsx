@@ -94,6 +94,13 @@ export default function Chat({ user, socket, onLogout }) {
     };
     const onPresence = (list) => setOnline(list);
     const onRoomCreated = (room) => {
+      // A DM is private to its two members: always add it to my rooms, never
+      // to the browse list. Dedupe by _id so a race with the POST response or
+      // a second tab cannot add it twice.
+      if (room.type === 'dm') {
+        setRooms((prev) => (prev.some((r) => r._id === room._id) ? prev : [...prev, room]));
+        return;
+      }
       // Only public rooms are broadcast by the server, and only the creator is
       // a member at creation time. createdBy is used purely to route the room
       // into the right list; it grants no access (the server decides that).
@@ -308,6 +315,19 @@ export default function Chat({ user, socket, onLogout }) {
     }
   }
 
+  async function startDm(member) {
+    if (!member?.user?._id) return;
+    setMemberActionError('');
+    try {
+      const room = await api('/dms', { method: 'POST', body: { userId: member.user._id } });
+      setRooms((prev) => (prev.some((r) => r._id === room._id) ? prev : [...prev, room]));
+      setUnreadByRoom((prev) => (room._id in prev ? prev : { ...prev, [room._id]: room.unread || 0 }));
+      openRoom(room);
+    } catch (err) {
+      setMemberActionError(err.message);
+    }
+  }
+
   async function joinRoom(room) {
     setRoomError('');
     try {
@@ -406,6 +426,10 @@ export default function Chat({ user, socket, onLogout }) {
   }
 
   const typers = (active && typing[active._id]) || [];
+  const isDm = active?.type === 'dm';
+  const otherName = active?.otherUser?.username || 'Deleted user';
+  const roomList = rooms.filter((r) => r.type !== 'dm');
+  const dmList = rooms.filter((r) => r.type === 'dm');
 
   // My most recent message in the open room: the Seen label is attached to it
   let myLatestMessage = null;
@@ -445,7 +469,7 @@ export default function Chat({ user, socket, onLogout }) {
 
         <h3>Your rooms</h3>
         <ul className="rooms">
-          {rooms.map((r) => (
+          {roomList.map((r) => (
             <li key={r._id} className={active?._id === r._id ? 'active' : ''} onClick={() => openRoom(r)}>
               <span>
                 # {r.name}
@@ -458,7 +482,22 @@ export default function Chat({ user, socket, onLogout }) {
               )}
             </li>
           ))}
-          {!rooms.length && <li className="empty">No rooms yet. Create one below or browse public rooms.</li>}
+          {!roomList.length && <li className="empty">No rooms yet. Create one below or browse public rooms.</li>}
+        </ul>
+
+        <h3>Direct messages</h3>
+        <ul className="rooms">
+          {dmList.map((r) => (
+            <li key={r._id} className={active?._id === r._id ? 'active' : ''} onClick={() => openRoom(r)}>
+              <span>{r.otherUser?.username || 'Deleted user'}</span>
+              {unreadByRoom[r._id] > 0 && (
+                <span className="badge" title={`${unreadByRoom[r._id]} unread messages`}>
+                  {unreadByRoom[r._id] > 99 ? '99+' : unreadByRoom[r._id]}
+                </span>
+              )}
+            </li>
+          ))}
+          {!dmList.length && <li className="empty">No direct messages yet.</li>}
         </ul>
 
         <h3>Invites</h3>
@@ -483,7 +522,7 @@ export default function Chat({ user, socket, onLogout }) {
 
         <h3>Browse rooms</h3>
         <ul className="rooms browse">
-          {browse.map((r) => (
+          {browse.filter((r) => r.type !== 'dm').map((r) => (
             <li key={r._id}>
               <span># {r.name}</span>
               <button className="link join" onClick={() => joinRoom(r)}>Join</button>
@@ -522,12 +561,18 @@ export default function Chat({ user, socket, onLogout }) {
             <div className="chat-col">
               <header className="room-header">
                 <span>
-                  # {active.name}
-                  {active.isPrivate && <span className="lock" title="Private room"> 🔒</span>}
-                  {owner && <span className="owner-line"> · owned by {owner.user.username}</span>}
+                  {isDm ? (
+                    otherName
+                  ) : (
+                    <>
+                      # {active.name}
+                      {active.isPrivate && <span className="lock" title="Private room"> 🔒</span>}
+                      {owner && <span className="owner-line"> · owned by {owner.user.username}</span>}
+                    </>
+                  )}
                 </span>
                 <span className="room-actions">
-                  {active.isPrivate && (
+                  {!isDm && active.isPrivate && (
                     <form className="invite-form" onSubmit={inviteUser}>
                       <input
                         placeholder="Invite username"
@@ -537,12 +582,14 @@ export default function Chat({ user, socket, onLogout }) {
                       <button className="primary">Invite</button>
                     </form>
                   )}
-                  <button
-                    className={`members-toggle ${membersOpen ? 'on' : ''}`}
-                    onClick={() => setMembersOpen((open) => !open)}
-                  >
-                    Members ({members.length})
-                  </button>
+                  {!isDm && (
+                    <button
+                      className={`members-toggle ${membersOpen ? 'on' : ''}`}
+                      onClick={() => setMembersOpen((open) => !open)}
+                    >
+                      Members ({members.length})
+                    </button>
+                  )}
                 </span>
               </header>
               {(inviteError || inviteNotice) && (
@@ -574,12 +621,17 @@ export default function Chat({ user, socket, onLogout }) {
               </div>
               <div className="typing">{typers.length ? `${typers.join(', ')} ${typers.length > 1 ? 'are' : 'is'} typing…` : ''}</div>
               <form className="composer" onSubmit={send}>
-                <input placeholder={`Message #${active.name}`} value={text} onChange={onType} maxLength={2000} />
+                <input
+                  placeholder={isDm ? `Message ${otherName}` : `Message #${active.name}`}
+                  value={text}
+                  onChange={onType}
+                  maxLength={2000}
+                />
                 <button className="primary">Send</button>
               </form>
             </div>
 
-            {membersOpen && (
+            {membersOpen && !isDm && (
               <aside className="members-panel">
                 <div className="members-head">
                   <strong>Members</strong>
@@ -597,11 +649,18 @@ export default function Chat({ user, socket, onLogout }) {
                           {mine && <span className="you"> (you)</span>}
                           {m.role === 'owner' && <span className="owner-badge">Owner</span>}
                         </span>
-                        {iAmOwner && !mine && (
-                          <button className="link remove" onClick={() => removeMember(m)}>
-                            Remove
-                          </button>
-                        )}
+                        <span className="member-actions">
+                          {!mine && (
+                            <button className="link message" onClick={() => startDm(m)}>
+                              Message
+                            </button>
+                          )}
+                          {iAmOwner && !mine && (
+                            <button className="link remove" onClick={() => removeMember(m)}>
+                              Remove
+                            </button>
+                          )}
+                        </span>
                       </li>
                     );
                   })}

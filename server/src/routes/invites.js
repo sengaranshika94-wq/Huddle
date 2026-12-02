@@ -13,8 +13,9 @@ const router = Router();
 router.post('/rooms/:id/invites', requireAuth, async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ error: 'Room not found' });
   try {
-    const room = await Room.findById(req.params.id).select('name isPrivate');
+    const room = await Room.findById(req.params.id).select('name isPrivate type');
     if (!room) return res.status(404).json({ error: 'Room not found' });
+    if (room.type === 'dm') return res.status(400).json({ error: 'Not available in direct messages' });
     if (!room.isPrivate) return res.status(400).json({ error: 'Invites are only for private rooms' });
     if (!(await isRoomMember(room._id, req.user.id))) {
       return res.status(403).json({ error: 'Only room members can invite' });
@@ -84,6 +85,7 @@ router.post('/invites/:id/accept', requireAuth, async (req, res) => {
 
     const room = await Room.findById(invite.room);
     if (!room) return res.status(404).json({ error: 'Room not found' });
+    if (room.type === 'dm') return res.status(400).json({ error: 'Not available in direct messages' });
 
     // Claim the invite atomically: of two simultaneous accepts only one finds
     // it still pending, so the outcome is a single accept.
