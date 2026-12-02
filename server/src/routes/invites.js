@@ -4,7 +4,7 @@ import Room from '../models/Room.js';
 import User from '../models/User.js';
 import Invite from '../models/Invite.js';
 import { ensureMembership, isRoomMember } from '../models/Membership.js';
-import { joinUserSocketsToRoom } from '../socket.js';
+import { joinUserSocketsToRoom, roomChannel } from '../socket.js';
 import { requireAuth } from '../middleware/auth.js';
 
 const router = Router();
@@ -97,8 +97,11 @@ router.post('/invites/:id/accept', requireAuth, async (req, res) => {
     // Accepting the invite is the same as joining: membership + live channels.
     // ensureMembership rides the unique {room,user} index, so even a duplicate
     // accept can never produce a second Membership document.
+    const io = req.app.get('io');
     await ensureMembership(room._id, req.user.id);
-    joinUserSocketsToRoom(req.app.get('io'), req.user.id, room._id);
+    joinUserSocketsToRoom(io, req.user.id, room._id);
+    // The new member's open panels (and everyone else's) refetch the list
+    io.to(roomChannel(room._id)).emit('room:members_changed', { roomId: String(room._id) });
     res.json(room);
   } catch {
     res.status(500).json({ error: 'Could not accept invite' });

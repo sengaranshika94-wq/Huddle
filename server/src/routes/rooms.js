@@ -86,11 +86,49 @@ router.post('/:id/join', async (req, res) => {
     if (room.isPrivate) return res.status(403).json({ error: 'This room is invite only' });
 
     // Joining is exactly "create my Membership": that row is the access grant
+    const io = req.app.get('io');
     await ensureMembership(room._id, req.user.id);
-    joinUserSocketsToRoom(req.app.get('io'), req.user.id, room._id);
+    joinUserSocketsToRoom(io, req.user.id, room._id);
+    // Open member panels refresh from the server, never from a local guess
+    io.to(roomChannel(room._id)).emit('room:members_changed', { roomId: String(room._id) });
     res.json(room);
   } catch {
     res.status(500).json({ error: 'Could not join room' });
+  }
+});
+
+// Members of a room, owner first. Only members may look at the list, and the
+// populated user is trimmed to safe display fields (no passwordHash/email).
+router.get('/:id/members', async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ error: 'Room not found' });
+  try {
+    const room = await Room.findById(req.params.id).select('_id');
+    if (!room) return res.status(404).json({ error: 'Room not found' });
+    if (!(await isRoomMember(room._id, req.user.id))) {
+      return res.status(403).json({ error: 'You are not a member of this room' });
+    }
+
+    const memberships = await Membership.find({ room: room._id })
+      .select('user role joinedAt')
+      .populate('user', 'username');
+
+    // Owner first, then join order; drop rows whose user no longer exists
+    const ordered = memberships
+      .filter((m) => m.user)
+      .sort((a, b) => {
+        if (a.role !== b.role) return a.role === 'owner' ? -1 : 1;
+        return new Date(a.joinedAt) - new Date(b.joinedAt);
+      });
+
+    res.json(
+      ordered.map((m) => ({
+        user: { _id: m.user._id, username: m.user.username },
+        role: m.role,
+        joinedAt: m.joinedAt,
+      }))
+    );
+  } catch {
+    res.status(500).json({ error: 'Could not load members' });
   }
 });
 
@@ -112,9 +150,12 @@ router.post('/:id/leave', async (req, res) => {
     await Membership.deleteOne({ _id: membership._id });
 
     const io = req.app.get('io');
+    // Their sockets leave the channel first, so the panel event below is not
+    // delivered to the user who just lost access.
     removeUserSocketsFromRoom(io, req.user.id, room._id);
     // Tell their other tabs to drop the room from the sidebar
     io.to(userChannel(req.user.id)).emit('room:removed', { roomId: String(room._id) });
+    io.to(roomChannel(room._id)).emit('room:members_changed', { roomId: String(room._id) });
     res.json({ ok: true });
   } catch {
     res.status(500).json({ error: 'Could not leave room' });
@@ -147,6 +188,7 @@ router.delete('/:id/members/:userId', async (req, res) => {
     // Their live sockets leave the channel, so no further message:new reaches them
     removeUserSocketsFromRoom(io, userId, room._id);
     io.to(userChannel(userId)).emit('room:removed', { roomId: String(room._id) });
+    io.to(roomChannel(room._id)).emit('room:members_changed', { roomId: String(room._id) });
     res.json({ ok: true });
   } catch {
     res.status(500).json({ error: 'Could not remove member' });

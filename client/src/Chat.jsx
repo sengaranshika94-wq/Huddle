@@ -20,6 +20,10 @@ export default function Chat({ user, socket, onLogout }) {
   const [inviteName, setInviteName] = useState('');
   const [inviteError, setInviteError] = useState('');
   const [inviteNotice, setInviteNotice] = useState('');
+  const [members, setMembers] = useState([]); // members of the active room
+  const [membersOpen, setMembersOpen] = useState(false);
+  const [membersError, setMembersError] = useState('');
+  const [memberActionError, setMemberActionError] = useState('');
 
   const activeRef = useRef(null);
   activeRef.current = active;
@@ -28,6 +32,7 @@ export default function Chat({ user, socket, onLogout }) {
   const roomsRef = useRef([]);
   roomsRef.current = rooms;
   const markReadRef = useRef(() => {});
+  const loadMembersRef = useRef(() => {});
   const openRoomRef = useRef(null);
   const listRef = useRef(null);
   const scrollMode = useRef('bottom'); // 'bottom' | 'keep'
@@ -111,6 +116,11 @@ export default function Chat({ user, socket, onLogout }) {
       // The open room just vanished: move to the next one, or to the placeholder
       openRoomRef.current?.(roomsRef.current.find((r) => r._id !== roomId) || null);
     };
+    // Someone joined, left or was removed: refresh the panel from the server
+    const onMembersChanged = ({ roomId } = {}) => {
+      if (!roomId || roomId !== activeRef.current?._id) return;
+      loadMembersRef.current(roomId);
+    };
 
     socket.on('message:new', onMessage);
     socket.on('presence', onPresence);
@@ -119,6 +129,7 @@ export default function Chat({ user, socket, onLogout }) {
     socket.on('invite:received', onInvite);
     socket.on('read_updated', onReadUpdated);
     socket.on('room:removed', onRoomRemoved);
+    socket.on('room:members_changed', onMembersChanged);
     return () => {
       socket.off('message:new', onMessage);
       socket.off('presence', onPresence);
@@ -127,6 +138,7 @@ export default function Chat({ user, socket, onLogout }) {
       socket.off('invite:received', onInvite);
       socket.off('read_updated', onReadUpdated);
       socket.off('room:removed', onRoomRemoved);
+      socket.off('room:members_changed', onMembersChanged);
     };
   }, [socket, user.username, user.id]);
 
@@ -183,6 +195,7 @@ export default function Chat({ user, socket, onLogout }) {
     setRoomError('');
     setInviteError('');
     setInviteNotice('');
+    setMemberActionError('');
     socket.emit('room:join', room._id, (res) => {
       if (res?.error) setRoomError(res.error);
     });
@@ -200,6 +213,66 @@ export default function Chat({ user, socket, onLogout }) {
   }
   // Socket listeners are registered once, so they call the latest version
   openRoomRef.current = openRoom;
+
+  async function loadMembers(roomId) {
+    try {
+      const list = await api(`/rooms/${roomId}/members`);
+      setMembers(list);
+      setMembersError('');
+    } catch (err) {
+      setMembers([]);
+      setMembersError(err.message);
+    }
+  }
+  loadMembersRef.current = loadMembers;
+
+  // The list always comes from the server, so roles are never guessed locally
+  useEffect(() => {
+    if (!active) {
+      setMembers([]);
+      setMembersError('');
+      return;
+    }
+    loadMembersRef.current(active._id);
+  }, [active?._id]);
+
+  async function leaveRoom() {
+    if (!active) return;
+    if (!confirm(`Leave #${active.name}?`)) return;
+    setMemberActionError('');
+    try {
+      await api(`/rooms/${active._id}/leave`, { method: 'POST' });
+      // The room:removed handler drops it from my list once the server emits
+    } catch (err) {
+      setMemberActionError(err.message);
+    }
+  }
+
+  async function removeMember(member) {
+    if (!active) return;
+    if (!confirm(`Remove ${member.user.username} from #${active.name}?`)) return;
+    setMemberActionError('');
+    try {
+      await api(`/rooms/${active._id}/members/${member.user._id}`, { method: 'DELETE' });
+      // The server also broadcasts room:members_changed; refetching here keeps
+      // the owner's panel correct even if the socket update is delayed.
+      loadMembers(active._id);
+    } catch (err) {
+      setMemberActionError(err.message);
+    }
+  }
+
+  async function deleteRoom() {
+    if (!active) return;
+    if (!confirm(`Delete #${active.name}? This deletes the room for everyone.`)) return;
+    setMemberActionError('');
+    try {
+      await api(`/rooms/${active._id}`, { method: 'DELETE' });
+      // The server emits room:removed to every member still in the channel
+    } catch (err) {
+      setMemberActionError(err.message);
+    }
+  }
 
   async function joinRoom(room) {
     setRoomError('');
@@ -299,6 +372,11 @@ export default function Chat({ user, socket, onLogout }) {
   }
 
   const typers = (active && typing[active._id]) || [];
+  const myMembership = members.find((m) => String(m.user._id) === String(user.id));
+  const iAmOwner = myMembership
+    ? myMembership.role === 'owner'
+    : String(active?.createdBy) === String(user.id);
+  const owner = members.find((m) => m.role === 'owner');
 
   return (
     <div className="app">
@@ -386,48 +464,95 @@ export default function Chat({ user, socket, onLogout }) {
         {!active ? (
           <div className="placeholder">Pick a room on the left to start chatting.</div>
         ) : (
-          <>
-            <header className="room-header">
-              <span>
-                # {active.name}
-                {active.isPrivate && <span className="lock" title="Private room"> 🔒</span>}
-              </span>
-              {active.isPrivate && (
-                <form className="invite-form" onSubmit={inviteUser}>
-                  <input
-                    placeholder="Invite username"
-                    value={inviteName}
-                    onChange={(e) => setInviteName(e.target.value)}
-                  />
-                  <button className="primary">Invite</button>
-                </form>
+          <div className="room-view">
+            <div className="chat-col">
+              <header className="room-header">
+                <span>
+                  # {active.name}
+                  {active.isPrivate && <span className="lock" title="Private room"> 🔒</span>}
+                  {owner && <span className="owner-line"> · owned by {owner.user.username}</span>}
+                </span>
+                <span className="room-actions">
+                  {active.isPrivate && (
+                    <form className="invite-form" onSubmit={inviteUser}>
+                      <input
+                        placeholder="Invite username"
+                        value={inviteName}
+                        onChange={(e) => setInviteName(e.target.value)}
+                      />
+                      <button className="primary">Invite</button>
+                    </form>
+                  )}
+                  <button
+                    className={`members-toggle ${membersOpen ? 'on' : ''}`}
+                    onClick={() => setMembersOpen((open) => !open)}
+                  >
+                    Members ({members.length})
+                  </button>
+                </span>
+              </header>
+              {(inviteError || inviteNotice) && (
+                <div className={`invite-feedback ${inviteError ? 'bad' : 'ok'}`}>
+                  {inviteError || inviteNotice}
+                </div>
               )}
-            </header>
-            {(inviteError || inviteNotice) && (
-              <div className={`invite-feedback ${inviteError ? 'bad' : 'ok'}`}>
-                {inviteError || inviteNotice}
+              <div className="messages" ref={listRef}>
+                {hasMore && <button className="link center" onClick={loadOlder}>Load older messages</button>}
+                {!messages.length && <div className="placeholder small">No messages yet. Say hello.</div>}
+                {messages.map((m) => {
+                  const mine = m.sender._id === user.id || m.sender.username === user.username;
+                  return (
+                    <div key={m._id} className={`msg ${mine ? 'mine' : ''}`}>
+                      {!mine && <div className="who">{m.sender.username}</div>}
+                      <div className="bubble">{m.text}</div>
+                      <div className="time">{timeOf(m.createdAt)}</div>
+                    </div>
+                  );
+                })}
               </div>
-            )}
-            <div className="messages" ref={listRef}>
-              {hasMore && <button className="link center" onClick={loadOlder}>Load older messages</button>}
-              {!messages.length && <div className="placeholder small">No messages yet. Say hello.</div>}
-              {messages.map((m) => {
-                const mine = m.sender._id === user.id || m.sender.username === user.username;
-                return (
-                  <div key={m._id} className={`msg ${mine ? 'mine' : ''}`}>
-                    {!mine && <div className="who">{m.sender.username}</div>}
-                    <div className="bubble">{m.text}</div>
-                    <div className="time">{timeOf(m.createdAt)}</div>
-                  </div>
-                );
-              })}
+              <div className="typing">{typers.length ? `${typers.join(', ')} ${typers.length > 1 ? 'are' : 'is'} typing…` : ''}</div>
+              <form className="composer" onSubmit={send}>
+                <input placeholder={`Message #${active.name}`} value={text} onChange={onType} maxLength={2000} />
+                <button className="primary">Send</button>
+              </form>
             </div>
-            <div className="typing">{typers.length ? `${typers.join(', ')} ${typers.length > 1 ? 'are' : 'is'} typing…` : ''}</div>
-            <form className="composer" onSubmit={send}>
-              <input placeholder={`Message #${active.name}`} value={text} onChange={onType} maxLength={2000} />
-              <button className="primary">Send</button>
-            </form>
-          </>
+
+            {membersOpen && (
+              <aside className="members-panel">
+                <div className="members-head">
+                  <strong>Members</strong>
+                  <button className="link" onClick={() => setMembersOpen(false)}>Close</button>
+                </div>
+                {membersError && <div className="error small">{membersError}</div>}
+                {memberActionError && <div className="error small">{memberActionError}</div>}
+                <ul className="member-list">
+                  {members.map((m) => {
+                    const mine = String(m.user._id) === String(user.id);
+                    return (
+                      <li key={m.user._id} className="member-row">
+                        <span className="member-name">
+                          {m.user.username}
+                          {mine && <span className="you"> (you)</span>}
+                          {m.role === 'owner' && <span className="owner-badge">Owner</span>}
+                        </span>
+                        {iAmOwner && !mine && (
+                          <button className="link remove" onClick={() => removeMember(m)}>
+                            Remove
+                          </button>
+                        )}
+                      </li>
+                    );
+                  })}
+                  {!members.length && !membersError && <li className="member-empty">Loading…</li>}
+                </ul>
+                {iAmOwner ? (
+                  <button className="danger-btn" onClick={deleteRoom}>Delete room</button>
+                ) : myMembership ? (
+                  <button className="leave-btn" onClick={leaveRoom}>Leave room</button>
+                ) : null}
+              </aside>
+            )}
+          </div>
         )}
       </main>
     </div>
