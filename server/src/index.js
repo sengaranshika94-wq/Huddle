@@ -27,16 +27,21 @@ process.on('uncaughtException', (err) => {
   console.error('Uncaught exception:', err);
 });
 
-const CLIENT_ORIGIN =
-  process.env.CLIENT_ORIGIN || process.env.CLIENT_URL || 'http://localhost:5173';
+const CLIENT_ORIGINS = (process.env.CLIENT_ORIGIN || process.env.CLIENT_URL || 'http://localhost:5173')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 
 const app = express();
+// Render (and most PaaS hosts) terminate TLS in front of the app, so trust
+// exactly one proxy hop to get the real client IP for rate limiting.
+app.set('trust proxy', 1);
 app.use(helmet());
-app.use(cors({ origin: CLIENT_ORIGIN }));
+app.use(cors({ origin: CLIENT_ORIGINS }));
 app.use(express.json());
 
 const server = http.createServer(app);
-const io = new Server(server, { cors: { origin: CLIENT_ORIGIN } });
+const io = new Server(server, { cors: { origin: CLIENT_ORIGINS } });
 app.set('io', io);
 
 const limiterOptions = {
@@ -52,7 +57,8 @@ const apiLimiter = rateLimit({
 });
 const authLimiter = rateLimit({
   ...limiterOptions,
-  limit: 10,
+  limit: 20,
+  skipSuccessfulRequests: true,
   handler: (_req, res) =>
     res.status(429).json({ error: 'Too many authentication attempts, please try again later' }),
 });
@@ -80,4 +86,4 @@ await mongoose.connect(process.env.MONGO_URI);
 console.log('MongoDB connected');
 
 const PORT = process.env.PORT || 5000;
-server.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
+server.listen(PORT, '0.0.0.0', () => console.log(`Server running on port ${PORT}`));

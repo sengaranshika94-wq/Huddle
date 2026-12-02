@@ -29,6 +29,25 @@ npm run dev
 ```
 Open http://localhost:5173 in two different browsers (or one normal + one incognito window), register two users, and chat.
 
+## Deploy
+
+### Server on Render
+- Build command: `npm ci`
+- Start command: `npm start` (`node src/index.js`)
+- Environment variables:
+  - `MONGO_URI` - MongoDB Atlas connection string
+  - `JWT_SECRET` - long random string used to sign JWTs
+  - `CLIENT_ORIGIN` - comma-separated allowed browser origins, e.g. `https://your-app.vercel.app,http://localhost:5173`
+  - `PORT` - set automatically by Render (defaults to 5000)
+- Health check: `GET /api/health` returns `{ "ok": true }`
+
+### Client on Vercel
+- Root directory: `client`
+- Build command: `npm run build`
+- Output directory: `dist`
+- Environment variable:
+  - `VITE_API_URL` - public URL of the Render server, e.g. `https://your-server.onrender.com`
+
 ## Architecture
 React (Vite) <-> REST (auth, rooms, message history) + Socket.io (live events) <-> Express <-> MongoDB
 

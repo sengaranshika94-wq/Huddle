@@ -1,4 +1,4 @@
-export const SERVER_URL = import.meta.env.VITE_SERVER_URL || 'http://localhost:5000';
+export const SERVER_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 // Token for this tab's session. localStorage is shared by every tab, so reading
 // it on each request lets a login in another tab silently change who this tab
