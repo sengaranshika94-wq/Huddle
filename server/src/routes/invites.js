@@ -21,7 +21,11 @@ router.post('/rooms/:id/invites', requireAuth, async (req, res) => {
       return res.status(403).json({ error: 'Only room members can invite' });
     }
 
-    const username = (req.body?.username || '').trim();
+    const rawUsername = req.body?.username;
+    if (typeof rawUsername !== 'string') {
+      return res.status(400).json({ error: 'Username must be a string' });
+    }
+    const username = rawUsername.trim();
     if (!username) return res.status(400).json({ error: 'Username is required' });
 
     const invitee = await User.findOne({ username });

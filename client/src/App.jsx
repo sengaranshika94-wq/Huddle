@@ -3,6 +3,7 @@ import { io } from 'socket.io-client';
 import { SERVER_URL, setAuthToken } from './api';
 import Auth from './Auth.jsx';
 import Chat from './Chat.jsx';
+import ErrorBoundary from './ErrorBoundary.jsx';
 
 export default function App() {
   const [user, setUser] = useState(() => JSON.parse(localStorage.getItem('user') || 'null'));
@@ -44,5 +45,9 @@ export default function App() {
 
   if (!user) return <Auth onAuth={login} />;
   if (!socket) return <div className="splash">Connecting…</div>;
-  return <Chat user={user} socket={socket} onLogout={logout} />;
+  return (
+    <ErrorBoundary>
+      <Chat user={user} socket={socket} onLogout={logout} />
+    </ErrorBoundary>
+  );
 }

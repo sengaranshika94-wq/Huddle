@@ -26,6 +26,8 @@ button.link.center { display: block; margin: 0 auto 12px; }
 .error { background: #fdecea; color: var(--danger); padding: 8px 10px; border-radius: 6px; margin: 10px 0; font-size: 14px; }
 .error.small { margin: 6px 0 0; font-size: 12px; }
 .splash { height: 100%; display: grid; place-items: center; color: var(--muted); }
+.error-fallback { display: grid; gap: 12px; justify-items: center; }
+.error-fallback p { margin: 0; font-size: 16px; }
 
 /* Auth */
 .auth-wrap { height: 100%; display: grid; place-items: center; padding: 16px; background: var(--ink); }

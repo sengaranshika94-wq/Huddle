@@ -8,12 +8,12 @@ const roomSchema = new mongoose.Schema(
       unique: true,
       trim: true,
       maxlength: 64,
-      // DMs need a longer name (`dm:` + two ids); normal rooms keep the old limit
+      // DMs need a longer name (`dm:` + two ids); user-created rooms are 1-40
       validate: {
         validator(value) {
-          return this.type === 'dm' || !value || value.length <= 30;
+          return this.type === 'dm' || !value || value.length <= 40;
         },
-        message: 'Room name must be at most 30 characters',
+        message: 'Room name must be at most 40 characters',
       },
     },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },

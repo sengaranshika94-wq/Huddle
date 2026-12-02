@@ -13,6 +13,31 @@ export const roomChannel = (roomId) => `room:${roomId}`;
 const onlineCounts = new Map();
 const usernames = new Map();
 
+// Simple in-memory sliding-window counters keyed by user id. Each store keeps
+// only the timestamps inside its window, so it cannot grow without bound.
+const messageRate = new Map();
+const typingRate = new Map();
+const readRate = new Map();
+
+function allowHit(store, userId, limit, windowMs) {
+  const now = Date.now();
+  const cutoff = now - windowMs;
+  const hits = (store.get(userId) || []).filter((t) => t > cutoff);
+  if (hits.length >= limit) {
+    store.set(userId, hits);
+    return false;
+  }
+  hits.push(now);
+  store.set(userId, hits);
+  return true;
+}
+
+function clearRateLimits(userId) {
+  messageRate.delete(userId);
+  typingRate.delete(userId);
+  readRate.delete(userId);
+}
+
 const onlineList = () => [...onlineCounts.keys()].map((id) => usernames.get(id));
 
 // Returns the room only if the user has a Membership for it; otherwise null.
@@ -113,8 +138,15 @@ export function registerSocket(io) {
     socket.on('message:send', async (payload, ack) => {
       try {
         const { roomId, text } = payload ?? {};
-        const clean = (text || '').trim();
+        if (typeof text !== 'string') return ack?.({ error: 'Message text must be a string' });
+        const clean = text.trim();
         if (!clean) return ack?.({ error: 'Empty message' });
+        if (clean.length > 2000) {
+          return ack?.({ error: 'Message must be 2000 characters or fewer' });
+        }
+        if (!allowHit(messageRate, id, 5, 3000)) {
+          return ack?.({ error: 'You are sending messages too fast' });
+        }
 
         // Never trust the client: re-check membership before writing
         const room = await memberRoom(roomId, id);
@@ -135,6 +167,9 @@ export function registerSocket(io) {
         const { roomId, messageId } = payload ?? {};
         if (!mongoose.isValidObjectId(roomId) || !mongoose.isValidObjectId(messageId)) {
           return ack?.({ error: 'Invalid room or message id' });
+        }
+        if (!allowHit(readRate, id, 10, 1000)) {
+          return ack?.({ error: 'Too many read updates' });
         }
 
         // (a) only members may change their read pointer
@@ -180,16 +215,28 @@ export function registerSocket(io) {
       }
     });
 
-    socket.on('typing', ({ roomId, isTyping } = {}) => {
-      // Only relay typing for rooms this socket actually joined
-      if (!roomId || !socket.rooms.has(roomChannel(roomId))) return;
-      socket.to(roomChannel(roomId)).emit('typing', { roomId, username, isTyping });
+    socket.on('typing', (payload = {}) => {
+      try {
+        const { roomId, isTyping } = payload ?? {};
+        // Only relay typing for rooms this socket actually joined
+        if (!roomId || !socket.rooms.has(roomChannel(roomId))) return;
+        // Drop extra start events silently, but always let "stopped" through
+        if (isTyping && !allowHit(typingRate, id, 5, 3000)) return;
+        socket.to(roomChannel(roomId)).emit('typing', { roomId, username, isTyping });
+      } catch {
+        // Ignore malformed typing payloads
+      }
     });
 
     socket.on('disconnect', () => {
       const left = (onlineCounts.get(id) || 1) - 1;
-      if (left <= 0) onlineCounts.delete(id);
-      else onlineCounts.set(id, left);
+      if (left <= 0) {
+        onlineCounts.delete(id);
+        // Last tab for this user is gone: release the sliding-window buckets
+        clearRateLimits(id);
+      } else {
+        onlineCounts.set(id, left);
+      }
       io.emit('presence', onlineList());
     });
   });

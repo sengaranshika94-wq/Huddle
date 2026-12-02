@@ -61,20 +61,30 @@ router.get('/', async (req, res) => {
 
 // Public rooms the current user has not joined yet
 router.get('/browse', async (req, res) => {
-  const myRoomIds = await Membership.distinct('room', { user: req.user.id });
-  const rooms = await Room.find({
-    isPrivate: { $ne: true },
-    type: { $ne: 'dm' },
-    _id: { $nin: myRoomIds },
-  }).sort({ createdAt: 1 });
-  res.json(rooms);
+  try {
+    const myRoomIds = await Membership.distinct('room', { user: req.user.id });
+    const rooms = await Room.find({
+      isPrivate: { $ne: true },
+      type: { $ne: 'dm' },
+      _id: { $nin: myRoomIds },
+    }).sort({ createdAt: 1 });
+    res.json(rooms);
+  } catch {
+    res.status(500).json({ error: 'Could not load rooms' });
+  }
 });
 
 router.post('/', async (req, res) => {
   try {
-    const name = (req.body.name || '').trim();
-    const isPrivate = req.body.isPrivate === true;
-    if (!name) return res.status(400).json({ error: 'Room name is required' });
+    const body = req.body ?? {};
+    if (typeof body.name !== 'string') {
+      return res.status(400).json({ error: 'Room name must be a string' });
+    }
+    const name = body.name.trim();
+    if (name.length < 1 || name.length > 40) {
+      return res.status(400).json({ error: 'Room name must be between 1 and 40 characters' });
+    }
+    const isPrivate = body.isPrivate === true;
 
     const room = await Room.create({ name, isPrivate, createdBy: req.user.id });
     // The creator's membership is what makes them a member, with the owner role
@@ -272,28 +282,32 @@ router.delete('/:id', async (req, res) => {
 router.get('/:id/messages', async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ error: 'Room not found' });
 
-  const room = await Room.findById(req.params.id).select('_id');
-  if (!room) return res.status(404).json({ error: 'Room not found' });
-  if (!(await isRoomMember(room._id, req.user.id))) {
-    return res.status(403).json({ error: 'You are not a member of this room' });
+  try {
+    const room = await Room.findById(req.params.id).select('_id');
+    if (!room) return res.status(404).json({ error: 'Room not found' });
+    if (!(await isRoomMember(room._id, req.user.id))) {
+      return res.status(403).json({ error: 'You are not a member of this room' });
+    }
+
+    const limit = Math.min(parseInt(req.query.limit) || 30, 100);
+    const query = { room: room._id };
+    if (req.query.before) {
+      const before = new Date(req.query.before);
+      if (Number.isNaN(before.getTime())) return res.status(400).json({ error: 'Invalid before date' });
+      query.createdAt = { $lt: before };
+    }
+
+    const docs = await Message.find(query)
+      .sort({ createdAt: -1 })
+      .limit(limit + 1) // fetch one extra to know if more exist
+      .populate('sender', 'username');
+
+    const hasMore = docs.length > limit;
+    const messages = docs.slice(0, limit).reverse(); // oldest -> newest for display
+    res.json({ messages, hasMore });
+  } catch {
+    res.status(500).json({ error: 'Could not load messages' });
   }
-
-  const limit = Math.min(parseInt(req.query.limit) || 30, 100);
-  const query = { room: room._id };
-  if (req.query.before) {
-    const before = new Date(req.query.before);
-    if (Number.isNaN(before.getTime())) return res.status(400).json({ error: 'Invalid before date' });
-    query.createdAt = { $lt: before };
-  }
-
-  const docs = await Message.find(query)
-    .sort({ createdAt: -1 })
-    .limit(limit + 1) // fetch one extra to know if more exist
-    .populate('sender', 'username');
-
-  const hasMore = docs.length > limit;
-  const messages = docs.slice(0, limit).reverse(); // oldest -> newest for display
-  res.json({ messages, hasMore });
 });
 
 export default router;
