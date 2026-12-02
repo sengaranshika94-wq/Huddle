@@ -1,21 +1,20 @@
 import { useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
 import { SERVER_URL, setAuthToken } from './api';
+import Landing from './Landing.jsx';
 import Auth from './Auth.jsx';
 import Chat from './Chat.jsx';
 import ErrorBoundary from './ErrorBoundary.jsx';
 
 export default function App() {
   const [user, setUser] = useState(() => JSON.parse(localStorage.getItem('user') || 'null'));
-  // Keep this tab's token in state so the socket and REST calls always use the
-  // same identity, even if another tab logs into a different account.
   const [token, setToken] = useState(() => localStorage.getItem('token'));
   const [socket, setSocket] = useState(null);
+  const [showAuth, setShowAuth] = useState(false);
 
   // Open one socket connection per logged-in session
   useEffect(() => {
     if (!user) return;
-    // A saved user without a token means the session was cleared elsewhere
     if (!token) return logout();
     setAuthToken(token);
     const s = io(SERVER_URL, { auth: { token } });
@@ -32,6 +31,7 @@ export default function App() {
     setAuthToken(token);
     setToken(token);
     setUser(user);
+    setShowAuth(false);
   }
 
   function logout() {
@@ -41,13 +41,15 @@ export default function App() {
     setToken(null);
     setUser(null);
     setSocket(null);
+    setShowAuth(false);
   }
 
-  if (!user) return <Auth onAuth={login} />;
-  if (!socket) return <div className="splash">Connecting…</div>;
-  return (
+  if (user && !socket) return <div className="splash">Connecting…</div>;
+  if (user) return (
     <ErrorBoundary>
       <Chat user={user} socket={socket} onLogout={logout} />
     </ErrorBoundary>
   );
+  if (showAuth) return <Auth onAuth={login} />;
+  return <Landing onLogin={() => setShowAuth(true)} onSignup={() => setShowAuth(true)} />;
 }
