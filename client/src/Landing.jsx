@@ -434,9 +434,41 @@ function Landing({ onLogin, onSignup }) {
       </Gradient>
 
       <footer className="hd-footer">
-        <span>Huddle</span>
-        <span>Built with React, Node.js, MongoDB and Socket.IO</span>
-        <a href="https://github.com/your-username/huddle" target="_blank" rel="noopener">GitHub</a>
+        <div className="hd-footer-main">
+          <div className="hd-footer-brand">
+            <a href="/" className="hd-footer-logo" aria-label="Huddle home">
+              <span className="hd-footer-logo-mark" aria-hidden="true">
+                <svg viewBox="0 0 44 44" fill="none">
+                  <path d="M22 5.5h11.5a5.5 5.5 0 0 1 5.5 5.5v6a5.5 5.5 0 0 1-5.5 5.5h-3.3l-5 4v-4h-3.2a5.5 5.5 0 0 1-5.5-5.5v-6A5.5 5.5 0 0 1 22 5.5Z" fill="#8FC1FF" />
+                  <path d="M9.5 14h13a5.5 5.5 0 0 1 5.5 5.5v7a5.5 5.5 0 0 1-5.5 5.5h-4l-5.5 4v-4h-3.5A5.5 5.5 0 0 1 4 26.5v-7A5.5 5.5 0 0 1 9.5 14Z" fill="white" />
+                  <circle cx="11.5" cy="23.5" r="1.5" fill="#3976D5" />
+                  <circle cx="16.5" cy="23.5" r="1.5" fill="#3976D5" />
+                  <circle cx="21.5" cy="23.5" r="1.5" fill="#3976D5" />
+                </svg>
+              </span>
+              <span>Huddle</span>
+            </a>
+            <p className="hd-footer-tagline">Good conversations make great teams.</p>
+            <span className="hd-footer-note"><i aria-hidden="true" /> A calmer space for your crew</span>
+          </div>
+
+          <div className="hd-footer-columns">
+            <nav className="hd-footer-column" aria-label="Explore Huddle">
+              <h2>Explore</h2>
+              <a href="#features">Features</a>
+              <a href="#how">How it works</a>
+            </nav>
+            <div className="hd-footer-column hd-footer-account">
+              <h2>Your Huddle</h2>
+              <button type="button" className="hd-footer-start" onClick={onSignup}>Create your space <span aria-hidden="true">↗</span></button>
+              <button type="button" className="hd-footer-login" onClick={onLogin}>Log in to your account</button>
+            </div>
+          </div>
+        </div>
+        <div className="hd-footer-bottom">
+          <span>© {new Date().getFullYear()} Huddle</span>
+          <span>Built with <span className="hd-footer-heart" role="img" aria-label="love">♥</span> for small teams and friend groups</span>
+        </div>
       </footer>
     </div>
   );
