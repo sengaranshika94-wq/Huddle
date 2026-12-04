@@ -1,6 +1,9 @@
 import { useEffect, useRef } from "react";
+import { RippleButton, RippleButtonRipples } from "@animate-ui/react/primitives/buttons/ripple";
+import { TypingText, TypingTextCursor } from "@animate-ui/react/primitives/texts/typing";
 import "./Landing.css";
 import Gradient, { GRADIENT_COLORS } from "./Gradient.jsx";
+import SpecularButton from "./SpecularButton.jsx";
 
 const ICONS = {
   chat: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
@@ -51,14 +54,13 @@ function Icon({ name }) {
   );
 }
 
-const D3_BASE = "https://bvconuycpdvgzbvbkijl.supabase.co/storage/v1/object/public/sizes";
 const D3 = {
-  flash: `${D3_BASE}/637858-flash/dynamic/200/color.webp`,
-  bell: `${D3_BASE}/ef4a90-bell/dynamic/200/color.webp`,
-  hash: `${D3_BASE}/908239-hash/dynamic/200/color.webp`,
-  lock: `${D3_BASE}/457612-lock/dynamic/200/color.webp`,
-  tick: `${D3_BASE}/1b714e-tick/dynamic/200/color.webp`,
-  chat: `${D3_BASE}/eec43d-chat-bubble/dynamic/200/color.webp`,
+  flash: "/icons/3dicons/flash.png",
+  bell: "/icons/3dicons/bell.png",
+  hash: "/icons/3dicons/hash.png",
+  lock: "/icons/3dicons/lock.png",
+  tick: "/icons/3dicons/tick.png",
+  chat: "/icons/3dicons/chat.png",
 };
 
 const FEATURES = [
@@ -173,19 +175,52 @@ function Landing({ onLogin, onSignup }) {
       >
       <header className="hd-nav">
         <a href="/" className="hd-logo">
-          <span className="hd-logo-mark">H</span>
+          <span className="hd-logo-mark" aria-hidden="true">
+            <svg viewBox="0 0 44 44" fill="none">
+              <path d="M22 5.5h11.5a5.5 5.5 0 0 1 5.5 5.5v6a5.5 5.5 0 0 1-5.5 5.5h-3.3l-5 4v-4h-3.2a5.5 5.5 0 0 1-5.5-5.5v-6A5.5 5.5 0 0 1 22 5.5Z" fill="#8FC1FF" />
+              <path d="M9.5 14h13a5.5 5.5 0 0 1 5.5 5.5v7a5.5 5.5 0 0 1-5.5 5.5h-4l-5.5 4v-4h-3.5A5.5 5.5 0 0 1 4 26.5v-7A5.5 5.5 0 0 1 9.5 14Z" fill="white" />
+              <circle cx="11.5" cy="23.5" r="1.5" fill="#3976D5" />
+              <circle cx="16.5" cy="23.5" r="1.5" fill="#3976D5" />
+              <circle cx="21.5" cy="23.5" r="1.5" fill="#3976D5" />
+            </svg>
+          </span>
           Huddle
         </a>
         <nav className="hd-nav-links">
           <a href="#features">Features</a>
           <a href="#how">How it works</a>
-          <a href="#" className="hd-btn hd-btn-ghost" onClick={e => { e.preventDefault(); onLogin(); }}>
-            Log in
-          </a>
-          <a href="#" className="hd-btn hd-btn-primary" onClick={e => { e.preventDefault(); onSignup(); }}>
-            Sign up
-          </a>
         </nav>
+        <div className="hd-nav-actions">
+          <SpecularButton
+            size="md"
+            className="hd-nav-login"
+            tint="#ffffff"
+            tintOpacity={0.04}
+            textColor="#f5f5f5"
+            lineColor="#bfe0ff"
+            baseColor="#2f74d6"
+            intensity={1}
+            idleIntensity={0.35}
+            shineSize={10}
+            shineFade={34}
+            thickness={1.2}
+            glow={1}
+            followMouse
+            proximity={250}
+            onClick={onLogin}
+          >
+            Log in
+          </SpecularButton>
+          <RippleButton
+            type="button"
+            className="hd-btn hd-btn-primary hd-nav-signup"
+            style={{ "--ripple-button-ripple-color": "rgba(255,255,255,.46)" }}
+            onClick={onSignup}
+          >
+            Sign up
+            <RippleButtonRipples />
+          </RippleButton>
+        </div>
       </header>
 
       <section className="hd-hero t-stagger" ref={heroRef}>
@@ -194,9 +229,18 @@ function Landing({ onLogin, onSignup }) {
             <img src={D3.flash} alt="" width="22" height="22" />
             Real-time chat for small teams
           </span>
-          <h1>
-            <span className="t-stagger-line t-stagger-line--2">Rooms and direct</span>
-            <span className="t-stagger-line t-stagger-line--3">messages, in real time.</span>
+          <h1 className="hd-typing-heading">
+            <span className="hd-typing-measure" aria-hidden="true">Rooms and direct messages, in real time.</span>
+            <TypingText
+              className="hd-typing-text"
+              text="Rooms and direct messages, in real time."
+              delay={420}
+              duration={42}
+              loop={false}
+              holdDelay={500}
+            >
+              <TypingTextCursor className="hd-typing-cursor" />
+            </TypingText>
           </h1>
           <p className="t-stagger-line t-stagger-line--4">
             Huddle is a chat app for small teams and friend groups. Create
@@ -204,12 +248,35 @@ function Landing({ onLogin, onSignup }) {
             have missed.
           </p>
           <div className="hd-cta t-stagger-line t-stagger-line--5">
-            <a href="#" className="hd-btn hd-btn-primary hd-btn-lg" onClick={e => { e.preventDefault(); onSignup(); }}>
+            <RippleButton
+              type="button"
+              className="hd-btn hd-btn-primary hd-btn-lg"
+              style={{ "--ripple-button-ripple-color": "rgba(255,255,255,.46)" }}
+              onClick={onSignup}
+            >
               Get started
-            </a>
-            <a href="#" className="hd-btn hd-btn-outline hd-btn-lg" onClick={e => { e.preventDefault(); onLogin(); }}>
+              <RippleButtonRipples />
+            </RippleButton>
+            <SpecularButton
+              size="lg"
+              className="hd-hero-login"
+              tint="#ffffff"
+              tintOpacity={0.04}
+              textColor="#f5f5f5"
+              lineColor="#bfe0ff"
+              baseColor="#2f74d6"
+              intensity={1}
+              idleIntensity={0.35}
+              shineSize={10}
+              shineFade={34}
+              thickness={1.2}
+              glow={1}
+              followMouse
+              proximity={250}
+              onClick={onLogin}
+            >
               Log in
-            </a>
+            </SpecularButton>
           </div>
           <ul className="hd-hero-perks t-stagger-line t-stagger-line--6">
             <li>

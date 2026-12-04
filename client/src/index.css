@@ -3,8 +3,8 @@
   --ink-soft: #232e50;
   --surface: #eef1f6;
   --white: #ffffff;
-  --brand: #243b9b;
-  --brand-dark: #1a2c78;
+  --brand: #2f74d6;
+  --brand-dark: #245fb7;
   --text: #1c2233;
   --muted: #6b7491;
   --green: #2bb673;
@@ -44,7 +44,7 @@ body { font-family: 'Inter', system-ui, sans-serif; background: var(--surface); 
 html::-webkit-scrollbar, body::-webkit-scrollbar, #root::-webkit-scrollbar { display: none; width: 0; height: 0; }
 input { font: inherit; padding: 10px 12px; border: 1px solid #cfd5e3; border-radius: 8px; background: var(--white); color: var(--text); }
 input:focus-visible, button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-button { font: inherit; cursor: pointer; border: 0; border-radius: 8px; padding: 10px 16px; background: var(--ink-soft); color: #fff; }
+button { font: inherit; cursor: pointer; border: 0; border-radius: 8px; padding: 10px 16px; background: var(--brand); color: #fff; }
 button.primary { background: var(--brand); }
 button.primary:hover { background: var(--brand-dark); }
 button:disabled { opacity: .6; cursor: default; }
