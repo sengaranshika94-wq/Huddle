@@ -1038,41 +1038,33 @@
   -webkit-backdrop-filter: blur(12px) saturate(1.08);
   backdrop-filter: blur(12px) saturate(1.08);
   transition:
-    background 240ms ease,
-    border-color 240ms ease,
-    color 240ms ease,
-    box-shadow 240ms ease,
-    transform 240ms cubic-bezier(.22, 1, .36, 1),
-    backdrop-filter 240ms ease;
+    border-color 280ms ease,
+    box-shadow 300ms ease,
+    transform 320ms cubic-bezier(.22, 1, .36, 1);
 }
 .hd .hd-card::before {
   content: "";
   position: absolute;
-  top: 0;
-  right: 24px;
-  left: 24px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(166, 204, 255, .82), transparent);
-  opacity: .32;
-  transition: opacity 240ms ease;
+  inset: 0;
+  z-index: -1;
+  background: rgba(250, 252, 255, .97);
+  opacity: 0;
+  transition: opacity 320ms ease;
   pointer-events: none;
 }
-.hd .hd-card h3 { color: #f1f5ff; }
+.hd .hd-card h3 { color: #f1f5ff; transition: color 280ms ease; }
 .hd .hd-card p { color: #b6c2dc; transition: color 240ms ease; }
 .hd .hd-card-icon {
   border: 1px solid rgba(152, 190, 255, .2);
   background: linear-gradient(145deg, rgba(98, 147, 238, .24), rgba(110, 91, 194, .2));
   color: #a9ccff;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.1);
-  transition: transform 240ms cubic-bezier(.22, 1, .36, 1), background 240ms ease;
+  transition: transform 300ms cubic-bezier(.22, 1, .36, 1), background 280ms ease, border-color 280ms ease, color 280ms ease;
 }
 .hd .hd-card:hover {
   border-color: rgba(177, 208, 255, .5);
-  background: rgba(250, 252, 255, .96);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 12px 26px rgba(2, 8, 25, .16), 0 0 14px rgba(91, 139, 225, .08);
-  -webkit-backdrop-filter: blur(18px) saturate(1.2);
-  backdrop-filter: blur(18px) saturate(1.2);
-  transform: translateY(-5px);
+  transform: translateY(-3px);
 }
 .hd .hd-card::after {
   content: "";
@@ -1087,14 +1079,14 @@
     linear-gradient(0deg, rgba(47, 116, 214, .48), rgba(88, 131, 216, .2) 42%, transparent 100%);
   opacity: 0;
   transform: translateY(34%);
-  transition: opacity 360ms ease, transform 460ms cubic-bezier(.22, 1, .36, 1);
+  transition: opacity 360ms ease, transform 480ms cubic-bezier(.22, 1, .36, 1);
   pointer-events: none;
 }
 .hd .hd-card:hover::after {
   opacity: 1;
   transform: translateY(0);
 }
-.hd .hd-card:hover::before { opacity: 1; }
+.hd .hd-card:hover::before { opacity: .97; }
 .hd .hd-card:hover h3 { color: #17365f; }
 .hd .hd-card:hover p { color: #344e70; }
 .hd .hd-card:hover .hd-card-icon {
