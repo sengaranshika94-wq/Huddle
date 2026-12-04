@@ -1,6 +1,9 @@
 import { useEffect, useRef } from "react";
 import { RippleButton, RippleButtonRipples } from "@animate-ui/react/primitives/buttons/ripple";
+import { RotatingText, RotatingTextContainer } from "@animate-ui/react/primitives/texts/rotating";
 import { TypingText, TypingTextCursor } from "@animate-ui/react/primitives/texts/typing";
+import { ReactLenis } from "lenis/react";
+import "lenis/dist/lenis.css";
 import "./Landing.css";
 import Gradient, { GRADIENT_COLORS } from "./Gradient.jsx";
 import SpecularButton from "./SpecularButton.jsx";
@@ -167,6 +170,16 @@ function Landing({ onLogin, onSignup }) {
 
   return (
     <div className="hd">
+      <ReactLenis
+        root
+        options={{
+          autoRaf: true,
+          anchors: true,
+          smoothWheel: true,
+          lerp: 0.1,
+          respectReducedMotion: true,
+        }}
+      />
       <Gradient
         variant="silk"
         colors={[GRADIENT_COLORS.blue[0], GRADIENT_COLORS.blue[1]]}
@@ -242,11 +255,24 @@ function Landing({ onLogin, onSignup }) {
               <TypingTextCursor className="hd-typing-cursor" />
             </TypingText>
           </h1>
-          <p className="t-stagger-line t-stagger-line--4">
-            Huddle is a chat app for small teams and friend groups. Create
-            public or private rooms, talk instantly and always know what you
-            have missed.
-          </p>
+          <div className="hd-hero-description t-stagger-line t-stagger-line--4">
+            <div className="hd-description-lead">
+              <span>A calmer space for</span>
+              <RotatingTextContainer
+                className="hd-rotating-container"
+                text={["small teams", "friend groups"]}
+                delay={1800}
+                duration={2400}
+                y={18}
+                align="start"
+              >
+                <RotatingText className="hd-rotating-word" />
+              </RotatingTextContainer>
+            </div>
+            <p className="hd-description-detail">
+              Create rooms, chat live, and catch up in seconds.
+            </p>
+          </div>
           <div className="hd-cta t-stagger-line t-stagger-line--5">
             <RippleButton
               type="button"
