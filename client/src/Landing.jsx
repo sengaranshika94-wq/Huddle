@@ -159,6 +159,7 @@ function ChatMock() {
 
 function Landing({ onLogin, onSignup }) {
   const heroRef = useRef(null);
+  const featuresRef = useRef(null);
 
   useEffect(() => {
     const el = heroRef.current;
@@ -167,6 +168,32 @@ function Landing({ onLogin, onSignup }) {
       requestAnimationFrame(() => el.classList.add("is-shown"))
     );
     return () => cancelAnimationFrame(id);
+  }, []);
+
+  useEffect(() => {
+    const section = featuresRef.current;
+    if (!section) return;
+    const reveal = () => section.classList.add("is-entered");
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) {
+      reveal();
+      return;
+    }
+
+    section.classList.add("is-pending");
+    let revealTimer;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      revealTimer = window.setTimeout(() => {
+        section.classList.remove("is-pending");
+        reveal();
+      }, 280);
+    }, { threshold: 0.16, rootMargin: "0px 0px -8% 0px" });
+    observer.observe(section);
+    return () => {
+      observer.disconnect();
+      if (revealTimer) window.clearTimeout(revealTimer);
+    };
   }, []);
 
   return (
@@ -346,7 +373,7 @@ function Landing({ onLogin, onSignup }) {
         interactive
         className="hd-features-gradient"
       >
-      <section id="features" className="hd-section hd-section-waves">
+      <section ref={featuresRef} id="features" className="hd-section hd-section-waves hd-feature-section">
         <div className="hd-section-title" role="heading" aria-level="2" aria-label="Everything you need to stay in the loop">
           <span>Everything you need to stay in the</span>
           <RotatingTextContainer
@@ -384,18 +411,27 @@ function Landing({ onLogin, onSignup }) {
       </section>
       </Gradient>
 
-      <section id="how" className="hd-section hd-section-dark">
-        <h2>Up and running in three steps</h2>
-        <div className="hd-steps">
-          {STEPS.map((s) => (
-            <div key={s.n} className="hd-step">
-              <div className="hd-step-n">{s.n}</div>
-              <h3>{s.title}</h3>
-              <p>{s.text}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+      <Gradient
+        variant="mesh"
+        colors={["#050a1b", "#0b1b3a", "#173b70", "#214d88", "#3769a8"]}
+        speed={0.38}
+        dither={0.72}
+        interactive
+        className="hd-how-gradient"
+      >
+        <section id="how" className="hd-section hd-section-dark">
+          <h2>Up and running in three steps</h2>
+          <div className="hd-steps">
+            {STEPS.map((s) => (
+              <div key={s.n} className="hd-step">
+                <div className="hd-step-n">{s.n}</div>
+                <h3>{s.title}</h3>
+                <p>{s.text}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      </Gradient>
 
       <footer className="hd-footer">
         <span>Huddle</span>
