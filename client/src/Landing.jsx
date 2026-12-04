@@ -1,5 +1,6 @@
+import { useEffect, useRef } from "react";
 import "./Landing.css";
-import Silk from './Silk';
+import Gradient, { GRADIENT_COLORS } from "./Gradient.jsx";
 
 const ICONS = {
   chat: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
@@ -50,6 +51,16 @@ function Icon({ name }) {
   );
 }
 
+const D3_BASE = "https://bvconuycpdvgzbvbkijl.supabase.co/storage/v1/object/public/sizes";
+const D3 = {
+  flash: `${D3_BASE}/637858-flash/dynamic/200/color.webp`,
+  bell: `${D3_BASE}/ef4a90-bell/dynamic/200/color.webp`,
+  hash: `${D3_BASE}/908239-hash/dynamic/200/color.webp`,
+  lock: `${D3_BASE}/457612-lock/dynamic/200/color.webp`,
+  tick: `${D3_BASE}/1b714e-tick/dynamic/200/color.webp`,
+  chat: `${D3_BASE}/eec43d-chat-bubble/dynamic/200/color.webp`,
+};
+
 const FEATURES = [
   {
     icon: "zap",
@@ -92,84 +103,74 @@ const STEPS = [
 function ChatMock() {
   return (
     <div className="hd-mock" aria-hidden="true">
-      <aside className="hd-mock-side">
-        <div className="hd-mock-label">Your rooms</div>
-        <div className="hd-mock-room is-active"># general</div>
-        <div className="hd-mock-room">
-          # design <span className="hd-pill">3</span>
-        </div>
-        <div className="hd-mock-room"># study-group</div>
-        <div className="hd-mock-label">Direct messages</div>
-        <div className="hd-mock-room">
-          <span className="hd-dot" /> Meera
-        </div>
-        <div className="hd-mock-room">
-          <span className="hd-dot hd-dot-off" /> Rohan
-        </div>
-      </aside>
-
-      <div className="hd-mock-main">
-        <div className="hd-mock-head">
-          <strong># general</strong>
-          <span>4 members</span>
-        </div>
-
-        <div className="hd-mock-msgs">
-          <div className="hd-row">
-            <div className="hd-avatar" style={{ background: "#6d83f2" }}>M</div>
-            <div>
-              <div className="hd-name">Meera</div>
-              <div className="hd-bubble">Standup in five minutes</div>
+      <div className="hd-mock-toolbar">
+        <div className="hd-window-dots"><i /><i /><i /></div>
+        <div className="hd-mock-workspace-name"><span>H</span> huddle <small>workspace</small></div>
+        <div className="hd-mock-search"><span>⌕</span> Search conversations <kbd>⌘ K</kbd></div>
+        <div className="hd-toolbar-avatar">A</div>
+      </div>
+      <div className="hd-mock-workspace">
+        <aside className="hd-mock-side">
+          <div className="hd-mock-label">Your rooms <span>＋</span></div>
+          <div className="hd-mock-room is-active"><b>#</b> general</div>
+          <div className="hd-mock-room"><b>#</b> design <span className="hd-pill">3</span></div>
+          <div className="hd-mock-room"><b>#</b> study-group</div>
+          <div className="hd-mock-label hd-dm-label">Direct messages <span>＋</span></div>
+          <div className="hd-mock-room"><span className="hd-person-avatar meera">M</span> Meera <span className="hd-dot" /></div>
+          <div className="hd-mock-room"><span className="hd-person-avatar rohan">R</span> Rohan <span className="hd-dot hd-dot-off" /></div>
+          <div className="hd-side-user"><span className="hd-person-avatar you">A</span><span><b>Alex Morgan</b><small>Available</small></span><span className="hd-side-more">···</span></div>
+        </aside>
+        <div className="hd-mock-main">
+          <div className="hd-mock-head">
+            <div><strong><span>#</span> general</strong><small>A place for everyday team chat</small></div>
+            <div className="hd-members"><span className="hd-member-stack"><i>M</i><i>R</i><i>A</i></span><span>12 members</span><b>⋯</b></div>
+          </div>
+          <div className="hd-date-divider"><span>Today</span></div>
+          <div className="hd-mock-msgs">
+            <div className="hd-row">
+              <div className="hd-avatar" style={{ background: "#8a78e8" }}>M</div>
+              <div><div className="hd-message-meta"><b>Meera Shah</b><time>10:24 AM</time></div><div className="hd-bubble">Morning! I shared the new onboarding flow in <a># design</a> ✨</div></div>
+            </div>
+            <div className="hd-row">
+              <div className="hd-avatar" style={{ background: "#31a987" }}>R</div>
+              <div><div className="hd-message-meta"><b>Rohan Patel</b><time>10:26 AM</time></div><div className="hd-bubble">Just took a look — the simpler invite step feels so much better.</div><div className="hd-reaction">🙌 <b>4</b></div></div>
+            </div>
+            <div className="hd-row is-me">
+              <div><div className="hd-message-meta"><time>10:28 AM</time><b>You</b></div><div className="hd-bubble is-me">Love it. Let’s ship this version today!</div><div className="hd-seen"><span>✓✓</span> Seen by Meera, Rohan + 2</div></div>
+              <div className="hd-avatar" style={{ background: "#6277ed" }}>A</div>
+            </div>
+            <div className="hd-row hd-typing-row">
+              <div className="hd-avatar" style={{ background: "#8a78e8" }}>M</div>
+              <div><div className="hd-message-meta"><b>Meera Shah</b><span>is typing</span></div><div className="hd-bubble hd-typing"><i /><i /><i /></div></div>
             </div>
           </div>
-
-          <div className="hd-row">
-            <div className="hd-avatar" style={{ background: "#2fb37a" }}>R</div>
-            <div>
-              <div className="hd-name">Rohan</div>
-              <div className="hd-bubble">On my way, grabbing coffee first</div>
-            </div>
-          </div>
-
-          <div className="hd-row is-me">
-            <div>
-              <div className="hd-bubble is-me">Sounds good, see you both there</div>
-              <div className="hd-seen">Seen by 2</div>
-            </div>
-          </div>
-
-          <div className="hd-row">
-            <div className="hd-avatar" style={{ background: "#6d83f2" }}>M</div>
-            <div className="hd-bubble hd-typing">
-              <span /> <span /> <span />
-            </div>
-          </div>
+          <div className="hd-mock-input"><span>＋</span> Message <b># general</b><div className="hd-input-tools"><span>☺</span><span>↗</span><button aria-label="Send message">↑</button></div></div>
         </div>
-
-        <div className="hd-mock-input">Message #general</div>
       </div>
     </div>
   );
 }
 
 function Landing({ onLogin, onSignup }) {
+  const heroRef = useRef(null);
+
+  useEffect(() => {
+    const el = heroRef.current;
+    if (!el) return;
+    const id = requestAnimationFrame(() =>
+      requestAnimationFrame(() => el.classList.add("is-shown"))
+    );
+    return () => cancelAnimationFrame(id);
+  }, []);
+
   return (
     <div className="hd">
-      <Silk
-        color="#1e2f5f"
-        sheenColor="#7eb8ff"
-        speed={3}
-        scale={1.2}
-        rotation={0.3}
-        noiseIntensity={1.5}
-        sheen={0.6}
-        depth={0.55}
-        glow={0.4}
-        ripple={1}
-        wave={1}
-        mouseInteraction={false}
-        intro
-      />
+      <Gradient
+        variant="silk"
+        colors={[GRADIENT_COLORS.blue[0], GRADIENT_COLORS.blue[1]]}
+        dither={0}
+        className="hd-gradient-bg"
+      >
       <header className="hd-nav">
         <a href="/" className="hd-logo">
           <span className="hd-logo-mark">H</span>
@@ -187,15 +188,22 @@ function Landing({ onLogin, onSignup }) {
         </nav>
       </header>
 
-      <section className="hd-hero">
+      <section className="hd-hero t-stagger" ref={heroRef}>
         <div className="hd-hero-copy">
-          <h1>Rooms and direct messages, in real time.</h1>
-          <p>
+          <span className="hd-eyebrow t-stagger-line t-stagger-line--1">
+            <img src={D3.flash} alt="" width="22" height="22" />
+            Real-time chat for small teams
+          </span>
+          <h1>
+            <span className="t-stagger-line t-stagger-line--2">Rooms and direct</span>
+            <span className="t-stagger-line t-stagger-line--3">messages, in real time.</span>
+          </h1>
+          <p className="t-stagger-line t-stagger-line--4">
             Huddle is a chat app for small teams and friend groups. Create
             public or private rooms, talk instantly and always know what you
             have missed.
           </p>
-          <div className="hd-cta">
+          <div className="hd-cta t-stagger-line t-stagger-line--5">
             <a href="#" className="hd-btn hd-btn-primary hd-btn-lg" onClick={e => { e.preventDefault(); onSignup(); }}>
               Get started
             </a>
@@ -203,9 +211,36 @@ function Landing({ onLogin, onSignup }) {
               Log in
             </a>
           </div>
+          <ul className="hd-hero-perks t-stagger-line t-stagger-line--6">
+            <li>
+              <img src={D3.chat} alt="" width="30" height="30" />
+              Real-time messaging
+            </li>
+            <li>
+              <img src={D3.lock} alt="" width="30" height="30" />
+              Private rooms
+            </li>
+            <li>
+              <img src={D3.tick} alt="" width="30" height="30" />
+              Read receipts
+            </li>
+          </ul>
         </div>
-        <ChatMock />
+        <div className="hd-hero-stage">
+          <ChatMock />
+          <div className="hd-hero-satellite">
+            <img src={D3.bell} alt="" width="36" height="36" />
+            <div className="hd-sat-text">
+              <strong>New in #design</strong>
+              <span>3 unread messages</span>
+            </div>
+            <span className="hd-sat-badge">3</span>
+          </div>
+          <img className="hd-float hd-float-chat" src={D3.chat} alt="" />
+          <img className="hd-float hd-float-hash" src={D3.hash} alt="" />
+        </div>
       </section>
+      </Gradient>
 
       <section id="features" className="hd-section hd-section-waves">
         <h2>Everything you need to stay in the loop</h2>
