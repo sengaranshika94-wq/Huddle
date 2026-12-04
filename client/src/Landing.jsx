@@ -1,12 +1,13 @@
 import { useEffect, useRef } from "react";
+import StarBorder from "./StarBorder.jsx";
 import { RippleButton, RippleButtonRipples } from "@animate-ui/react/primitives/buttons/ripple";
 import { RotatingText, RotatingTextContainer } from "@animate-ui/react/primitives/texts/rotating";
+import { ShimmeringText } from "@animate-ui/react/primitives/texts/shimmering";
 import { TypingText, TypingTextCursor } from "@animate-ui/react/primitives/texts/typing";
 import { ReactLenis } from "lenis/react";
 import "lenis/dist/lenis.css";
 import "./Landing.css";
 import Gradient, { GRADIENT_COLORS } from "./Gradient.jsx";
-import SpecularButton from "./SpecularButton.jsx";
 
 const ICONS = {
   chat: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
@@ -204,26 +205,27 @@ function Landing({ onLogin, onSignup }) {
           <a href="#how">How it works</a>
         </nav>
         <div className="hd-nav-actions">
-          <SpecularButton
-            size="md"
+          <StarBorder
             className="hd-nav-login"
-            tint="#ffffff"
-            tintOpacity={0.04}
+            color="#ffffff"
+            trailColor="#65b5ff"
+            duration={3.2}
+            direction="clockwise"
+            stars={1}
+            trailLength={0.3}
+            thickness={1}
+            radius={999}
+            glow={0.82}
+            backgroundColor="rgba(255,255,255,.04)"
+            borderColor="rgba(210,226,255,.22)"
+            hover="lap"
+            sparkle={false}
+            clickPulse
             textColor="#f5f5f5"
-            lineColor="#bfe0ff"
-            baseColor="#2f74d6"
-            intensity={1}
-            idleIntensity={0.35}
-            shineSize={10}
-            shineFade={34}
-            thickness={1.2}
-            glow={1}
-            followMouse
-            proximity={250}
             onClick={onLogin}
           >
             Log in
-          </SpecularButton>
+          </StarBorder>
           <RippleButton
             type="button"
             className="hd-btn hd-btn-primary hd-nav-signup"
@@ -283,26 +285,27 @@ function Landing({ onLogin, onSignup }) {
               Get started
               <RippleButtonRipples />
             </RippleButton>
-            <SpecularButton
-              size="lg"
+            <StarBorder
               className="hd-hero-login"
-              tint="#ffffff"
-              tintOpacity={0.04}
+              color="#ffffff"
+              trailColor="#65b5ff"
+              duration={3.2}
+              direction="clockwise"
+              stars={1}
+              trailLength={0.3}
+              thickness={1}
+              radius={999}
+              glow={0.82}
+              backgroundColor="rgba(255,255,255,.04)"
+              borderColor="rgba(210,226,255,.22)"
+              hover="lap"
+              sparkle={false}
+              clickPulse
               textColor="#f5f5f5"
-              lineColor="#bfe0ff"
-              baseColor="#2f74d6"
-              intensity={1}
-              idleIntensity={0.35}
-              shineSize={10}
-              shineFade={34}
-              thickness={1.2}
-              glow={1}
-              followMouse
-              proximity={250}
               onClick={onLogin}
             >
               Log in
-            </SpecularButton>
+            </StarBorder>
           </div>
           <ul className="hd-hero-perks t-stagger-line t-stagger-line--6">
             <li>
@@ -335,10 +338,39 @@ function Landing({ onLogin, onSignup }) {
       </section>
       </Gradient>
 
+      <Gradient
+        variant="mesh"
+        colors={[GRADIENT_COLORS.blue[0], GRADIENT_COLORS.blue[1], GRADIENT_COLORS.blue[2], "#174d9a", "#6ea8f2"]}
+        speed={0.5}
+        dither={0}
+        interactive
+        className="hd-features-gradient"
+      >
       <section id="features" className="hd-section hd-section-waves">
-        <h2>Everything you need to stay in the loop</h2>
-        <p className="hd-sub">Simple, fast and built around conversations.</p>
-        <div className="hd-grid">
+        <div className="hd-section-title" role="heading" aria-level="2" aria-label="Everything you need to stay in the loop">
+          <span>Everything you need to stay in the</span>
+          <RotatingTextContainer
+            className="hd-feature-rotator"
+            text={["loop.", "loop\u2060"]}
+            delay={1400}
+            duration={2400}
+            y={22}
+            align="start"
+            inView
+            inViewOnce={false}
+            aria-hidden="true"
+          >
+            <RotatingText />
+          </RotatingTextContainer>
+        </div>
+        <ShimmeringText
+          className="hd-sub hd-features-subtitle"
+          text="Simple, fast and built around conversations."
+          duration={2.4}
+          color="#c1c8dd"
+          shimmeringColor="#ffffff"
+        />
+        <div className="hd-grid" role="region" aria-label="Features">
           {FEATURES.map((f) => (
             <article key={f.title} className="hd-card">
               <div className="hd-card-icon">
@@ -350,6 +382,7 @@ function Landing({ onLogin, onSignup }) {
           ))}
         </div>
       </section>
+      </Gradient>
 
       <section id="how" className="hd-section hd-section-dark">
         <h2>Up and running in three steps</h2>
@@ -362,14 +395,6 @@ function Landing({ onLogin, onSignup }) {
             </div>
           ))}
         </div>
-      </section>
-
-      <section className="hd-final">
-        <h2>Ready to start a huddle?</h2>
-        <p>Create your account and open your first room in under a minute.</p>
-        <a href="#" className="hd-btn hd-btn-light hd-btn-lg" onClick={e => { e.preventDefault(); onSignup(); }}>
-          Create an account
-        </a>
       </section>
 
       <footer className="hd-footer">
