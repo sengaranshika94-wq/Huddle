@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import StarBorder from "./StarBorder.jsx";
+import StarBorder from "../../components/StarBorder.jsx";
 import { RippleButton, RippleButtonRipples } from "@animate-ui/react/primitives/buttons/ripple";
 import { RotatingText, RotatingTextContainer } from "@animate-ui/react/primitives/texts/rotating";
 import { ShimmeringText } from "@animate-ui/react/primitives/texts/shimmering";
@@ -7,7 +7,7 @@ import { TypingText, TypingTextCursor } from "@animate-ui/react/primitives/texts
 import { ReactLenis } from "lenis/react";
 import "lenis/dist/lenis.css";
 import "./Landing.css";
-import Gradient from "./Gradient.jsx";
+import Gradient from "../../lib/gradient/Gradient.jsx";
 
 const ICONS = {
   chat: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
-import { SERVER_URL, setAuthToken } from './api';
-import Landing from './Landing.jsx';
-import Auth from './Auth.jsx';
-import Chat from './Chat.jsx';
+import { SERVER_URL, setAuthToken } from '../services/api.js';
+import Landing from '../features/landing/Landing.jsx';
+import Auth from '../features/auth/Auth.jsx';
+import Chat from '../features/chat/Chat.jsx';
 import ErrorBoundary from './ErrorBoundary.jsx';
 
 export default function App() {
