@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" fill="none">
+  <defs>
+    <linearGradient id="bubble" x1="112" y1="48" x2="482" y2="390" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#DCEBFF"/><stop offset="1" stop-color="#92BDFF"/>
+    </linearGradient>
+    <linearGradient id="shirtA" x1="172" y1="250" x2="297" y2="432" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#9CC8FF"/><stop offset="1" stop-color="#4C8DEB"/>
+    </linearGradient>
+    <linearGradient id="shirtB" x1="350" y1="252" x2="476" y2="432" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D7E7FF"/><stop offset="1" stop-color="#8FB4ED"/>
+    </linearGradient>
+    <filter id="shadow" x="30" y="8" width="580" height="470" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feFlood flood-opacity="0" result="BackgroundImageFix"/><feColorMatrix in="SourceAlpha" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+      <feOffset dy="12"/><feGaussianBlur stdDeviation="13"/><feComposite in2="hardAlpha" operator="out"/><feColorMatrix values="0 0 0 0 0.0157 0 0 0 0 0.0784 0 0 0 0 0.2039 0 0 0 0.22 0"/><feBlend in2="BackgroundImageFix" result="effect1_dropShadow"/><feBlend in="SourceGraphic" in2="effect1_dropShadow" result="shape"/>
+    </filter>
+  </defs>
+  <circle cx="320" cy="251" r="181" fill="#B7D4FF" fill-opacity=".12"/>
+  <circle cx="320" cy="251" r="143" stroke="#D5E6FF" stroke-opacity=".16" stroke-dasharray="3 10"/>
+  <g filter="url(#shadow)">
+    <rect x="71" y="51" width="242" height="104" rx="23" fill="url(#bubble)"/>
+    <path d="M121 155v21l27-21h-27Z" fill="#B7D2F8"/>
+    <circle cx="119" cy="103" r="6" fill="#477FCB"/><circle cx="143" cy="103" r="6" fill="#477FCB"/><circle cx="167" cy="103" r="6" fill="#477FCB"/>
+    <rect x="341" y="106" width="225" height="92" rx="22" fill="#F7FAFF"/>
+    <path d="M511 198v19l-25-19h25Z" fill="#F7FAFF"/>
+    <rect x="370" y="135" width="109" height="8" rx="4" fill="#8BA9D3"/><rect x="370" y="155" width="157" height="8" rx="4" fill="#C0D0E6"/>
+    <rect x="83" y="202" width="166" height="70" rx="19" fill="#FFFFFF" fill-opacity=".95"/>
+    <path d="M116 272v16l20-16h-20Z" fill="#FFFFFF" fill-opacity=".95"/>
+    <circle cx="117" cy="236" r="5" fill="#5A8FD6"/><circle cx="137" cy="236" r="5" fill="#5A8FD6"/><circle cx="157" cy="236" r="5" fill="#5A8FD6"/>
+  </g>
+  <circle cx="513" cy="258" r="19" fill="#87B5F8" fill-opacity=".82"/><path d="m507 258 4 4 9-10" stroke="#F5F9FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="103" cy="313" r="12" fill="#9BC4FF" fill-opacity=".8"/><path d="m99 313 3 3 6-7" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Left teammate -->
+  <path d="M145 444c7-94 23-151 89-151s82 57 89 151H145Z" fill="url(#shirtA)"/>
+  <path d="M211 291c2 20 13 31 25 31 13 0 25-11 28-31l-4-26h-45l-4 26Z" fill="#D99572"/>
+  <path d="M196 232c0-34 17-54 43-54 28 0 45 21 45 54v22c0 28-20 49-45 49-24 0-43-21-43-49v-22Z" fill="#F1B693"/>
+  <path d="M193 237c-7-42 11-72 49-72 29 0 47 18 47 49 0 14-4 23-7 29-2-20-8-32-17-39-11 13-35 20-66 19l-6 25c-6-3-9-6-10-11Z" fill="#293957"/>
+  <path d="M210 239c5-4 12-4 17 0m25 0c5-4 12-4 17 0" stroke="#594A50" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="220" cy="251" r="3" fill="#27344A"/><circle cx="260" cy="251" r="3" fill="#27344A"/>
+  <path d="M229 272c7 6 16 6 23 0" stroke="#A75E5F" stroke-width="3" stroke-linecap="round"/>
+  <path d="m197 327 37 33 39-33m-39 33v84" stroke="#DCEBFF" stroke-opacity=".8" stroke-width="4"/>
+  <path d="m199 325-26 23 27 27 34-15-35-35Zm76 0 26 23-27 27-34-15 35-35Z" fill="#EAF3FF" fill-opacity=".86"/>
+  <!-- Right teammate -->
+  <path d="M318 444c8-96 25-150 90-150s82 54 90 150H318Z" fill="url(#shirtB)"/>
+  <path d="M382 291c2 19 12 31 25 31 14 0 25-12 28-31l-4-25h-45l-4 25Z" fill="#B9745D"/>
+  <path d="M367 235c0-34 17-54 42-54 28 0 44 21 44 54v22c0 27-19 48-44 48-24 0-42-21-42-48v-22Z" fill="#D99679"/>
+  <path d="M362 238c-6-38 5-72 48-72 34 0 50 22 49 57-1 13-4 26-10 37l-8-35c-17 1-39-7-55-22-6 12-14 21-23 27l-1 30c-6-6-9-13-10-22Z" fill="#202C43"/>
+  <path d="M378 240c5-4 11-4 16 0m25 0c5-4 11-4 16 0" stroke="#60484A" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="386" cy="252" r="3" fill="#27344A"/><circle cx="427" cy="252" r="3" fill="#27344A"/>
+  <path d="M396 272c7 6 16 6 23 0" stroke="#A75E5F" stroke-width="3" stroke-linecap="round"/>
+  <path d="m369 326 38 34 40-34m-40 34v84" stroke="#F8FBFF" stroke-opacity=".9" stroke-width="4"/>
+  <path d="m370 324-26 23 27 27 36-14-37-36Zm76 0 27 23-27 27-39-14 39-36Z" fill="#F8FBFF" fill-opacity=".84"/>
+  <path d="M281 394c15-13 32-17 50-11" stroke="#D2E4FF" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 9"/>
+  <path d="m317 376 16 8-15 9" stroke="#D2E4FF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
