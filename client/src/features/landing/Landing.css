@@ -305,7 +305,7 @@
 .hd-final p { margin: 12px 0 28px; color: #cdd6fa; font-size: 17px; }
 .hd-footer {
   display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; align-items: center;
-  padding: 24px max(24px, calc((100% - 1120px) / 2)); background: transparent; color: #9aa6cf; font-size: 14px;
+  padding: 24px max(24px, calc((100% - 1120px) / 2)); color: #9aa6cf; font-size: 14px;
 }
 .hd-footer span:first-child { color: #fff; font-weight: 700; }
 .hd-footer a:hover { color: #fff; }
@@ -440,7 +440,6 @@
 }
 .hd-how-gradient .hd-step:hover h3 { color: #a9d1ff; }
 .hd-how-gradient .hd-step:hover p { color: #e2edff; }
-.hd-how-gradient .grad__canvas { z-index: -1; }
 @media (prefers-reduced-motion: reduce) {
   .hd-how-gradient .hd-step, .hd-how-gradient .hd-step-n, .hd-how-gradient .hd-step h3, .hd-how-gradient .hd-step p { transition: none; }
   .hd-how-gradient .hd-step:hover, .hd-how-gradient .hd-step:hover .hd-step-n { transform: none; }
@@ -452,8 +451,9 @@
 .hd-final h2 { letter-spacing: -.045em; }
 .hd-final p { color: #e1e6ff; }
 .hd-final .hd-btn-light { box-shadow: 0 10px 28px rgba(26, 38, 112, .22); }
-.hd-footer { background: #101832; color: #9ca9c8; padding-top: 28px; padding-bottom: 28px; }
+.hd-footer { color: #9ca9c8; padding-top: 28px; padding-bottom: 28px; }
 .hd-footer span:first-child { letter-spacing: -.03em; }
+
 
 /* Fabric Kit's animated glass gradient sits behind the hero content. */
 .hd { background: #0b2a5e; width: 100%; max-width: 100vw; overflow-x: clip; }
@@ -465,6 +465,19 @@
   min-height: 100vh;
   min-height: 100svh;
   background: #0b2a5e;
+}
+.hd-gradient-bg::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 96px;
+  background: linear-gradient(180deg, transparent 0%, rgba(1, 2, 5, .62) 68%, #010205 100%);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  pointer-events: none;
 }
 
 /* A complete product window for the hero preview. */
@@ -1018,11 +1031,6 @@
   width: 100%;
   background: #0b2a5e;
 }
-.hd-features-gradient .grad__canvas,
-.hd-how-gradient .grad__canvas {
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 180px, #000 calc(100% - 220px), transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0, #000 180px, #000 calc(100% - 220px), transparent 100%);
-}
 .hd-section-waves { background: transparent; }
 .hd-features-gradient .hd-section-waves h2 { color: #f2f4ff; }
 .hd-features-gradient .hd-section-waves .hd-sub { color: #c1c8dd; }
@@ -1086,7 +1094,14 @@
   color: #c3dcff;
   background: transparent;
   box-shadow: none;
-  text-shadow: 0 0 24px rgba(129, 177, 255, .36);
+  text-shadow: none;
+}
+.hd-feature-rotator,
+.hd-feature-rotator * {
+  background: transparent !important;
+  background-image: none !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
 }
 .hd .hd-card {
   position: relative;
@@ -1187,19 +1202,8 @@
   overflow: hidden;
   padding: 0 max(24px, calc((100% - 1120px) / 2));
   border-top: 0;
-  background: linear-gradient(180deg, #010205 0%, #050a1b 24%, #0b2a5e 56%, #12366e 80%, #101832 100%);
+  background: #0d1f3b;
   color: #aebbd5;
-}
-.hd-footer::before {
-  content: "";
-  position: absolute;
-  top: -180px;
-  left: 8%;
-  width: 520px;
-  height: 280px;
-  border-radius: 50%;
-  background: radial-gradient(ellipse, rgba(47, 116, 214, .16), transparent 68%);
-  pointer-events: none;
 }
 .hd-footer-main,
 .hd-footer-bottom { position: relative; z-index: 1; }
@@ -1253,3 +1257,16 @@
 @media (prefers-reduced-motion: reduce) {
   .hd-footer-logo, .hd-footer-column a, .hd-footer-column button, .hd-footer-start span { transition: none; }
 }
+
+/* Blend the hero into solid navy sections without animated canvases. */
+.hd-features-gradient {
+  display: block;
+  width: 100%;
+  background: linear-gradient(180deg, #010205 0%, #0b2a5e 100px, #142b52 280px);
+}
+.hd-how-gradient {
+  display: block;
+  width: 100%;
+  background: #142b52;
+}
+.hd-how-gradient > .hd-section-dark { background: transparent; }

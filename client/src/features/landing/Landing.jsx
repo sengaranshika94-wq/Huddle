@@ -4,6 +4,7 @@ import { RippleButton, RippleButtonRipples } from "@animate-ui/react/primitives/
 import { RotatingText, RotatingTextContainer } from "@animate-ui/react/primitives/texts/rotating";
 import { ShimmeringText } from "@animate-ui/react/primitives/texts/shimmering";
 import { TypingText, TypingTextCursor } from "@animate-ui/react/primitives/texts/typing";
+import { Fade } from "@animate-ui/react/primitives/effects/fade";
 import { ReactLenis } from "lenis/react";
 import "lenis/dist/lenis.css";
 import "./Landing.css";
@@ -365,19 +366,13 @@ function Landing({ onLogin, onSignup }) {
       </section>
       </Gradient>
 
-      <Gradient
-        variant="mesh"
-        colors={["#0b2a5e", "#123e7e", "#174d9a", "#205fae", "#2f74d6"]}
-        speed={0.3}
-        dither={0}
-        className="hd-features-gradient"
-      >
+      <div className="hd-features-gradient">
       <section ref={featuresRef} id="features" className="hd-section hd-section-waves hd-feature-section">
         <div className="hd-section-title" role="heading" aria-level="2" aria-label="Everything you need to stay in the loop">
           <span>Everything you need to stay in the</span>
           <RotatingTextContainer
             className="hd-feature-rotator"
-            text={["loop.", "loop\u2060"]}
+            text={["loop.", "loop.\u2060"]}
             delay={1400}
             duration={2400}
             y={22}
@@ -408,18 +403,12 @@ function Landing({ onLogin, onSignup }) {
           ))}
         </div>
       </section>
-      </Gradient>
+      </div>
 
-      <Gradient
-        variant="mesh"
-        colors={["#0b2a5e", "#123e7e", "#174d9a", "#205fae", "#2f74d6"]}
-        speed={0.3}
-        dither={0}
-        className="hd-how-gradient"
-      >
+      <div className="hd-how-gradient">
         <section id="how" className="hd-section hd-section-dark">
           <h2>Up and running in three steps</h2>
-          <div className="hd-steps">
+          <Fade className="hd-steps" inView inViewOnce initialOpacity={0} opacity={1} delay={300}>
             {STEPS.map((s) => (
               <div key={s.n} className="hd-step">
                 <div className="hd-step-n">{s.n}</div>
@@ -427,9 +416,9 @@ function Landing({ onLogin, onSignup }) {
                 <p>{s.text}</p>
               </div>
             ))}
-          </div>
+          </Fade>
         </section>
-      </Gradient>
+      </div>
 
       <footer className="hd-footer">
         <div className="hd-footer-main">
