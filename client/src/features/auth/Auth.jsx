@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api } from '../../services/api.js';
+import Gradient from '../../lib/gradient/Gradient.jsx';
 
 export default function Auth({ onAuth }) {
   const [mode, setMode] = useState('login');
@@ -23,27 +24,51 @@ export default function Auth({ onAuth }) {
   }
 
   return (
-    <div className="auth-wrap">
+    <Gradient
+      variant="mesh"
+      colors={["#071d43", "#0d3165", "#123e7e", "#184d90", "#245eaa"]}
+      speed={0.3}
+      dither={0.62}
+      className="auth-wrap auth-gradient"
+    >
       <form className="auth-card" onSubmit={submit}>
-        <h1>{mode === 'login' ? 'Welcome back' : 'Create your account'}</h1>
-        <p className="muted">Join rooms and talk in real time.</p>
+        <div className="auth-brand">
+          <span className="auth-brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none">
+              <path d="M17 5h8a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4h-2l-4 3v-3h-2a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4Z" fill="#9CC8FF" />
+              <path d="M7 11h9a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4h-3l-4 3v-3H7a4 4 0 0 1-4-4v-5a4 4 0 0 1 4-4Z" fill="white" />
+              <circle cx="9" cy="18" r="1" fill="#2466C4" /><circle cx="12" cy="18" r="1" fill="#2466C4" /><circle cx="15" cy="18" r="1" fill="#2466C4" />
+            </svg>
+          </span>
+          <span>Huddle</span>
+        </div>
+        <div className="auth-heading">
+          <span className="auth-kicker">YOUR SPACE, IN SYNC</span>
+          <h1>{mode === 'login' ? 'Welcome back' : 'Create your account'}</h1>
+          <p className="muted">{mode === 'login' ? 'Sign in to pick up where your conversations left off.' : 'Create an account and bring your people together.'}</p>
+        </div>
 
-        <label>Username</label>
-        <input value={username} onChange={(e) => setUsername(e.target.value)} autoFocus required />
+        <div className="auth-field">
+          <label htmlFor="auth-username">Username</label>
+          <input id="auth-username" name="username" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} autoFocus required />
+        </div>
 
-        <label>Password</label>
-        <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        <div className="auth-field">
+          <label htmlFor="auth-password">Password</label>
+          <input id="auth-password" name="password" type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={password} onChange={(e) => setPassword(e.target.value)} required />
+        </div>
 
-        {error && <div className="error">{error}</div>}
+        {error && <div className="error auth-error" role="alert">{error}</div>}
 
         <button className="primary" disabled={busy}>
           {busy ? 'Please wait…' : mode === 'login' ? 'Log in' : 'Sign up'}
+          <span aria-hidden="true">↗</span>
         </button>
 
-        <button type="button" className="link" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); }}>
-          {mode === 'login' ? 'New here? Create an account' : 'Have an account? Log in'}
+        <button type="button" className="link auth-switch" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); }}>
+          {mode === 'login' ? <>New to Huddle? <strong>Create an account</strong></> : <>Already have an account? <strong>Log in</strong></>}
         </button>
       </form>
-    </div>
+    </Gradient>
   );
 }
