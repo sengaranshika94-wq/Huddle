@@ -322,7 +322,7 @@ button.link.message { color: var(--brand); padding: 2px 4px; font-size: 12px; }
   .typing-indicator, .typing-dots i { animation: none; }
 }
 
-.app[data-theme="dark"] {
+html.dark .app {
   color-scheme: dark;
   --surface: #0d1524;
   --white: #121e31;

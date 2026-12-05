@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ThemeToggler } from '@animate-ui/react/primitives/effects/theme-toggler';
 import { api } from '../../services/api.js';
 
 const timeOf = (d) => new Date(d).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -523,19 +524,23 @@ export default function Chat({ user, socket, onLogout, theme, onToggleTheme }) {
               <small><i className="dot on" />{user.username}</small>
             </span>
           </div>
+          <ThemeToggler theme={theme} resolvedTheme={theme} setTheme={onToggleTheme} direction="ltr">
+            {({ effective, toggleTheme }) => (
           <button
             type="button"
             className="theme-toggle"
-            onClick={onToggleTheme}
-            title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+            onClick={() => toggleTheme(effective === 'dark' ? 'light' : 'dark')}
+            title={`Switch to ${effective === 'dark' ? 'light' : 'dark'} theme`}
+            aria-label={`Switch to ${effective === 'dark' ? 'light' : 'dark'} theme`}
           >
-            {theme === 'dark' ? (
+            {effective === 'dark' ? (
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
             ) : (
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.2A8.5 8.5 0 0 1 8.8 3.5 8.7 8.7 0 1 0 20.5 15.2Z"/></svg>
             )}
           </button>
+            )}
+          </ThemeToggler>
           <button className="link light" onClick={onLogout}>Log out</button>
         </div>
 

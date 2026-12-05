@@ -25,8 +25,12 @@ export default function App() {
 
   const activeTheme = theme === 'system' ? (systemPrefersDark ? 'dark' : 'light') : theme;
 
-  function toggleTheme() {
-    const nextTheme = activeTheme === 'dark' ? 'light' : 'dark';
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', activeTheme === 'dark');
+  }, [activeTheme]);
+
+  function toggleTheme(requestedTheme) {
+    const nextTheme = requestedTheme ?? (activeTheme === 'dark' ? 'light' : 'dark');
     localStorage.setItem('huddle-theme', nextTheme);
     setTheme(nextTheme);
   }
