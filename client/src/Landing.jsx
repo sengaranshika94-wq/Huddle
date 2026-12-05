@@ -210,7 +210,7 @@ function Landing({ onLogin, onSignup }) {
       />
       <Gradient
         variant="silk"
-        colors={["#101a35", "#14213f", "#18294b"]}
+        colors={["#0b2a5e", "#2f74d6"]}
         dither={0}
         className="hd-gradient-bg"
       >
@@ -367,7 +367,7 @@ function Landing({ onLogin, onSignup }) {
 
       <Gradient
         variant="mesh"
-        colors={["#101a35", "#14213f", "#18294b", "#1b2e53", "#20375e"]}
+        colors={["#0b2a5e", "#123e7e", "#174d9a", "#205fae", "#2f74d6"]}
         speed={0.3}
         dither={0}
         className="hd-features-gradient"
@@ -412,7 +412,7 @@ function Landing({ onLogin, onSignup }) {
 
       <Gradient
         variant="mesh"
-        colors={["#101a35", "#14213f", "#18294b", "#1b2e53", "#20375e"]}
+        colors={["#0b2a5e", "#123e7e", "#174d9a", "#205fae", "#2f74d6"]}
         speed={0.3}
         dither={0}
         className="hd-how-gradient"
