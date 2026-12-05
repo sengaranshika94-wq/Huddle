@@ -208,14 +208,20 @@ export default function Chat({ user, socket, onLogout }) {
   useEffect(() => {
     const el = listRef.current;
     if (!el) return;
-    if (scrollMode.current === 'bottom') el.scrollTop = el.scrollHeight;
-    else el.scrollTop = el.scrollHeight - prevHeight.current;
+    if (scrollMode.current === 'bottom') {
+      el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+    } else {
+      const scrollBehavior = el.style.scrollBehavior;
+      el.style.scrollBehavior = 'auto';
+      el.scrollTop = el.scrollHeight - prevHeight.current;
+      el.style.scrollBehavior = scrollBehavior;
+    }
   }, [messages]);
 
   // Also keep the view at the bottom when the Seen label appears, so it is visible
   useEffect(() => {
     const el = listRef.current;
-    if (el && scrollMode.current === 'bottom') el.scrollTop = el.scrollHeight;
+    if (el && scrollMode.current === 'bottom') el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
   }, [readsByUser]);
 
   // Clearing the badge is instant locally; the server pointer only moves while
@@ -480,6 +486,15 @@ export default function Chat({ user, socket, onLogout }) {
     ? myMembership.role === 'owner'
     : String(active?.createdBy) === String(user.id);
   const owner = members.find((m) => m.role === 'owner');
+  const avatarColorByName = new Map();
+  const colorForMemberIndex = (index) => `hsl(${Math.round(index * 137.508) % 360} 62% 46%)`;
+  members.forEach((member, index) => {
+    if (member.user?.username) avatarColorByName.set(member.user.username, colorForMemberIndex(index));
+  });
+  messages.forEach((message) => {
+    const name = message.sender?.username || (senderIdOf(message) === String(user.id) ? user.username : 'Deleted user');
+    if (!avatarColorByName.has(name)) avatarColorByName.set(name, colorForMemberIndex(avatarColorByName.size));
+  });
 
   return (
     <div className="app">
@@ -664,24 +679,32 @@ export default function Chat({ user, socket, onLogout }) {
                       <span className="empty-chat-orbit">✦</span>
                     </div>
                     <h2>Start the conversation</h2>
-                    <p>Send the first message in <strong>{isDm ? otherName : `#${active.name}`}</strong>.</p>
+                    <p>{isDm ? <>Send the first message to <strong>{otherName}</strong>.</> : <>Send the first message in <strong>#{active.name}</strong>.</>}</p>
                   </div>
                 )}
                 {messages.map((m) => {
                   // sender can be null when the author's account was deleted
                   const mine = senderIdOf(m) === String(user.id);
+                  const senderName = m.sender?.username || (mine ? user.username : 'Deleted user');
                   const showSeen =
                     mine && myLatestMessage && m._id === myLatestMessage._id && seenCount > 0;
                   return (
                     <div key={m._id} className={`msg ${mine ? 'mine' : ''}`}>
-                      {!mine && <div className="who">{m.sender?.username || 'Deleted user'}</div>}
-                      <div className="bubble">{m.text}</div>
-                      <div className="time">{timeOf(m.createdAt)}</div>
-                      {showSeen && (
-                        <div className="msg-seen">
-                          {members.length === 2 ? 'Seen' : `Seen by ${seenCount}`}
-                        </div>
+                      {!mine && (
+                        <span className="msg-avatar" style={{ '--member-color': avatarColorByName.get(senderName) }} aria-hidden="true">
+                          <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5" /><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0" /></svg>
+                        </span>
                       )}
+                      <div className="msg-content">
+                        {!mine && <div className="who">{senderName}</div>}
+                        <div className="bubble">{m.text}</div>
+                        <div className="time">{timeOf(m.createdAt)}</div>
+                        {showSeen && (
+                          <div className="msg-seen">
+                            {members.length === 2 ? 'Seen' : `Seen by ${seenCount}`}
+                          </div>
+                        )}
+                      </div>
                     </div>
                   );
                 })}
