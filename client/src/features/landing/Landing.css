@@ -1187,7 +1187,7 @@
   overflow: hidden;
   padding: 0 max(24px, calc((100% - 1120px) / 2));
   border-top: 0;
-  background: linear-gradient(180deg, #0b2a5e 0%, #12366e 24%, #101832 100%);
+  background: linear-gradient(180deg, #010205 0%, #050a1b 24%, #0b2a5e 56%, #12366e 80%, #101832 100%);
   color: #aebbd5;
 }
 .hd-footer::before {
