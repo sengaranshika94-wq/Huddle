@@ -11,6 +11,28 @@ export default function App() {
   const [token, setToken] = useState(() => localStorage.getItem('token'));
   const [socket, setSocket] = useState(null);
   const [showAuth, setShowAuth] = useState(false);
+  const [theme, setTheme] = useState(() => localStorage.getItem('huddle-theme') || 'system');
+  const [systemPrefersDark, setSystemPrefersDark] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches
+  );
+
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const updateSystemTheme = (event) => setSystemPrefersDark(event.matches);
+    media.addEventListener('change', updateSystemTheme);
+    return () => media.removeEventListener('change', updateSystemTheme);
+  }, []);
+
+  const activeTheme = theme === 'system' ? (systemPrefersDark ? 'dark' : 'light') : theme;
+  useEffect(() => {
+    document.documentElement.dataset.theme = activeTheme;
+  }, [activeTheme]);
+
+  function toggleTheme() {
+    const nextTheme = activeTheme === 'dark' ? 'light' : 'dark';
+    localStorage.setItem('huddle-theme', nextTheme);
+    setTheme(nextTheme);
+  }
 
   // Open one socket connection per logged-in session
   useEffect(() => {
@@ -47,7 +69,7 @@ export default function App() {
   if (user && !socket) return <div className="splash">Connecting…</div>;
   if (user) return (
     <ErrorBoundary>
-      <Chat user={user} socket={socket} onLogout={logout} />
+      <Chat user={user} socket={socket} onLogout={logout} theme={activeTheme} onToggleTheme={toggleTheme} />
     </ErrorBoundary>
   );
   if (showAuth) return <Auth onAuth={login} />;

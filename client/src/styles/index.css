@@ -159,6 +159,9 @@ button.link.center { display: block; margin: 0 auto 12px; }
 .sidebar-profile-copy small { display: flex; align-items: center; gap: 4px; overflow: hidden; color: #99a9c8; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 .sidebar-profile-copy .dot { width: 6px; height: 6px; margin: 0; }
 .me > button.link { flex: 0 0 auto; padding: 6px 8px; border-radius: 7px; font-size: 12px; }
+.theme-toggle { display: grid; width: 30px; height: 30px; flex: 0 0 auto; place-items: center; padding: 0; border: 1px solid rgba(181, 205, 244, .16); border-radius: 9px; background: rgba(186, 207, 241, .07); color: #b6d2fa; }
+.theme-toggle:hover { background: rgba(186, 207, 241, .15); color: #fff; }
+.theme-toggle svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .rooms, .online { list-style: none; margin: 0; padding: 0; }
 .rooms li { min-height: 38px; padding: 8px 10px; border-radius: 9px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #c8d4eb; font-size: 13px; transition: background-color var(--duration-quick) var(--ease-smooth-out), color var(--duration-quick) var(--ease-smooth-out), box-shadow var(--duration-quick) var(--ease-smooth-out), transform var(--duration-micro) var(--ease-smooth-out); }
 .rooms li:hover { background: rgba(198, 218, 255, .08); color: #fff; }
@@ -317,4 +320,81 @@ button.link.message { color: var(--brand); padding: 2px 4px; font-size: 12px; }
   .messages { scroll-behavior: auto; }
   .message-loading-spinner { animation-duration: 1.5s; }
   .typing-indicator, .typing-dots i { animation: none; }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: #0d1524;
+  --white: #121e31;
+  --text: #e7edf7;
+  --muted: #9aa9c1;
+
+  & body { background: #0b1321; color: #e7edf7; }
+  & input { border-color: #2a3b55; background: #142137; color: #e7edf7; }
+  & input:focus-visible, & button:focus-visible { outline-color: #78aef5; }
+  & .muted { color: #9aa9c1; }
+  & .error { background: #3b2025; color: #ffaaa5; }
+
+  & .panel { background: #0c1524; }
+  & .panel header { background: #111d30; border-color: #213149; }
+  & .room-header > span:first-child { color: #e7edf7; }
+  & .owner-line { color: #9aa9c1; }
+  & .members-toggle { border-color: #2b3d59; background: #182842; color: #9ec6ff; }
+  & .members-toggle:hover { border-color: #3a5a82; background: #1d3454; }
+  & .members-toggle.on { background: #286bc2; color: #fff; }
+  & .messages { background: radial-gradient(ellipse at 50% 0%, #1b2d49 0%, #142239 52%, #101a2b 100%); }
+  & .empty-chat-state { border-color: #293a54; background: rgba(20, 33, 53, .84); box-shadow: 0 18px 48px rgba(0, 0, 0, .16); }
+  & .empty-chat-state-room { border-color: #2c4262; background: rgba(21, 37, 61, .76); box-shadow: 0 18px 44px rgba(0, 0, 0, .18); }
+  & .empty-chat-state h2 { color: #e0e9f7; }
+  & .empty-chat-state p { color: #9baec9; }
+  & .empty-chat-state p strong { color: #c6d9f4; }
+  & .message-loading { color: #a5b4cc; }
+  & .message-loading-spinner { border-color: #344660; border-top-color: #6ea8f2; }
+  & .who, & .time, & .typing { color: #9aa9c1; }
+  & .bubble { border-color: #2a3b55; background: #1a2940; color: #e3ebf8; box-shadow: 0 3px 10px rgba(0, 0, 0, .12); }
+  & .msg.mine .bubble { border-color: transparent; background: linear-gradient(135deg, #347fdf, #286bc2); color: #fff; }
+  & .msg-avatar { border-color: color-mix(in srgb, var(--member-color) 32%, #18263b); background: color-mix(in srgb, var(--member-color) 22%, #18263b); }
+  & .typing-indicator { border-color: #2a3d59; background: #192941; color: #b2c1d8; }
+  & .typing-dots i { background: #8dbbfa; }
+  & .composer { border-color: #1e2d43; background: #101a2b; }
+  & .composer input { border-color: #30425d; background: #142137; color: #edf3fc; }
+  & .composer input:focus { border-color: #6d9fe0; background: #182943; }
+  & .composer input::placeholder { color: #899bb7; }
+
+  & .members-panel { border-color: #25364e; background: linear-gradient(180deg, #121f33 0%, #101b2d 100%); }
+  & .members-head { border-color: #2a3b54; }
+  & .members-head strong { color: #e4ecf8; }
+  & .members-title small { color: #97a8c2; }
+  & .members-head button.link { color: #a9cbf8; }
+  & .members-head button.link:hover { background: #1d304b; }
+  & .member-row { border-color: #2a3c56; background: rgba(24, 39, 61, .86); color: #dce7f6; box-shadow: 0 3px 10px rgba(0, 0, 0, .12); }
+  & .member-row:hover { border-color: #3a5578; background: #1a2b44; color: #eaf3ff; box-shadow: 0 6px 16px rgba(0, 0, 0, .18); }
+  & .member-identity strong { color: #e1eaf7; }
+  & .member-identity small { color: #95a8c3; }
+  & .owner-badge { background: #1e3e67; color: #a8ceff; }
+  & .member-actions button.link.message { color: #9ec6ff; }
+  & .member-actions button.link.message:hover { color: #c6e0ff; }
+  & .member-actions button.link.remove { color: #ffaaa5; }
+  & .member-actions button.link.remove:hover { color: #ffd0cc; }
+  & .danger-btn { border-color: #653538; background: #321f29; color: #ffaaa5; }
+  & .danger-btn:hover { border-color: #854348; background: #44252e; color: #ffc5c1; }
+  & .leave-btn { background: #1a2940; color: #c1cee1; }
+  & .leave-btn:hover { background: #233650; }
+  & .invite-feedback.ok { border-color: #28543e; background: #152e27; color: #9fe0b5; }
+  & .invite-feedback.ok::before { background: #214737; color: #9fe0b5; }
+  & .invite-feedback.bad { border-color: #5b353a; background: #332329; color: #ffaaa5; }
+  & .invite-feedback.bad::before { background: #4b2c32; color: #ffaaa5; }
+
+  & .theme-toggle { border-color: rgba(172, 198, 237, .16); background: rgba(186, 207, 241, .08); color: #c8dcff; }
+  & .theme-toggle:hover { background: rgba(186, 207, 241, .16); color: #fff; }
+  & .auth-layout { background: #111d30; }
+  & .auth-form { color: #e7edf7; }
+  & .auth-form h1 { color: #edf3fc; }
+  & .auth-form .muted { color: #a3b2c8; }
+  & .auth-form label { color: #cbd7e7; }
+  & .auth-form input { border-color: #2c3e59; background: #17263d; color: #e7edf7; }
+  & .auth-form input:focus { border-color: #6c9fe4; background: #1b2d48; }
+  & .auth-form input::placeholder { color: #8b9cb5; }
+  & .auth-form button.link.auth-switch { color: #a3b2c8; }
+  & .auth-form button.link.auth-switch strong { color: #a9ceff; }
 }
