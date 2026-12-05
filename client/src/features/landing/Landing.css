@@ -1051,6 +1051,11 @@
   text-align: center;
   text-wrap: balance;
 }
+.hd-section-title,
+.hd-section-title * {
+  cursor: default;
+  user-select: none;
+}
 .hd-feature-section .hd-section-title,
 .hd-feature-section .hd-features-subtitle,
 .hd-feature-section .hd-grid > .hd-card {

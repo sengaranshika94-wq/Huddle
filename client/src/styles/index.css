@@ -38,6 +38,11 @@
   --stagger-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 * { box-sizing: border-box; }
+body * { -webkit-user-select: none; user-select: none; }
+input, textarea, [contenteditable]:not([contenteditable="false"]) {
+  -webkit-user-select: text;
+  user-select: text;
+}
 html, body, #root { height: 100%; margin: 0; scrollbar-width: none; }
 html, body { overflow-x: clip; }
 body { font-family: 'Inter', system-ui, sans-serif; background: var(--surface); color: var(--text); overflow-y: auto; }
