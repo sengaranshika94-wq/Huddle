@@ -322,14 +322,14 @@ button.link.message { color: var(--brand); padding: 2px 4px; font-size: 12px; }
   .typing-indicator, .typing-dots i { animation: none; }
 }
 
-:root[data-theme="dark"] {
+.app[data-theme="dark"] {
   color-scheme: dark;
   --surface: #0d1524;
   --white: #121e31;
   --text: #e7edf7;
   --muted: #9aa9c1;
-
-  & body { background: #0b1321; color: #e7edf7; }
+  background: #0b1321;
+  color: #e7edf7;
   & input { border-color: #2a3b55; background: #142137; color: #e7edf7; }
   & input:focus-visible, & button:focus-visible { outline-color: #78aef5; }
   & .muted { color: #9aa9c1; }
@@ -387,14 +387,4 @@ button.link.message { color: var(--brand); padding: 2px 4px; font-size: 12px; }
 
   & .theme-toggle { border-color: rgba(172, 198, 237, .16); background: rgba(186, 207, 241, .08); color: #c8dcff; }
   & .theme-toggle:hover { background: rgba(186, 207, 241, .16); color: #fff; }
-  & .auth-layout { background: #111d30; }
-  & .auth-form { color: #e7edf7; }
-  & .auth-form h1 { color: #edf3fc; }
-  & .auth-form .muted { color: #a3b2c8; }
-  & .auth-form label { color: #cbd7e7; }
-  & .auth-form input { border-color: #2c3e59; background: #17263d; color: #e7edf7; }
-  & .auth-form input:focus { border-color: #6c9fe4; background: #1b2d48; }
-  & .auth-form input::placeholder { color: #8b9cb5; }
-  & .auth-form button.link.auth-switch { color: #a3b2c8; }
-  & .auth-form button.link.auth-switch strong { color: #a9ceff; }
 }

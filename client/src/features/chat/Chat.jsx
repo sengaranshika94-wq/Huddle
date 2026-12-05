@@ -507,7 +507,7 @@ export default function Chat({ user, socket, onLogout, theme, onToggleTheme }) {
   });
 
   return (
-    <div className="app">
+    <div className="app" data-theme={theme}>
       <aside className="sidebar">
         <div className="me">
           <div className="sidebar-profile">

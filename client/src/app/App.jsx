@@ -24,9 +24,6 @@ export default function App() {
   }, []);
 
   const activeTheme = theme === 'system' ? (systemPrefersDark ? 'dark' : 'light') : theme;
-  useEffect(() => {
-    document.documentElement.dataset.theme = activeTheme;
-  }, [activeTheme]);
 
   function toggleTheme() {
     const nextTheme = activeTheme === 'dark' ? 'light' : 'dark';
