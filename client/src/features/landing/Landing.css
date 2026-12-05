@@ -1275,3 +1275,28 @@
   background: #142b52;
 }
 .hd-how-gradient > .hd-section-dark { background: transparent; }
+
+@media (max-width: 760px) {
+  .hd-section { padding-inline: clamp(18px, 5vw, 28px); }
+  .hd-section-title { max-width: 100%; text-wrap: balance; }
+  .hd-grid, .hd-steps { min-width: 0; }
+  .hd-footer-main { gap: 30px; }
+  .hd-footer-columns { min-width: 0; }
+}
+
+@media (max-width: 380px) {
+  .hd-nav { width: calc(100% - 28px); }
+  .hd .hd-nav-actions .hd-nav-login { padding-inline: 9px; font-size: 12px; }
+  .hd .hd-nav-signup { padding-inline: 11px; font-size: 12px; }
+  .hd-hero { padding-inline: 16px; }
+  .hd-hero h1 { font-size: clamp(36px, 10.5vw, 42px); }
+  .hd-hero-perks { gap: 9px 12px; }
+  .hd-hero-perks li { font-size: 11px; }
+  .hd-hero-satellite { max-width: calc(100% - 20px); }
+  .hd-section { padding-inline: 16px; }
+  .hd-section-title { font-size: 27px; }
+  .hd-card { padding: 19px; }
+  .hd-footer { padding-inline: 16px; }
+  .hd-footer-columns { gap: 16px; }
+  .hd-footer-column { min-width: 0; }
+}
