@@ -15,6 +15,19 @@ const readsToMap = (reads) => {
   return map;
 };
 
+function PrivateRoomMark() {
+  return <span className="lock-emoji" role="img" aria-label="Private room" title="Private room">🔒</span>;
+}
+
+function SidebarHeading({ icon, children }) {
+  return (
+    <h3>
+      <img className="sidebar-section-icon" src={`/icons/3dicons/${icon}.png`} alt="" aria-hidden="true" />
+      <span>{children}</span>
+    </h3>
+  );
+}
+
 export default function Chat({ user, socket, onLogout }) {
   const [rooms, setRooms] = useState([]); // rooms I'm a member of
   const [unreadByRoom, setUnreadByRoom] = useState({}); // roomId -> unread count
@@ -37,6 +50,18 @@ export default function Chat({ user, socket, onLogout }) {
   const [readsByUser, setReadsByUser] = useState({}); // userId -> lastReadMessage (string or null)
   const [membersError, setMembersError] = useState('');
   const [memberActionError, setMemberActionError] = useState('');
+
+  useEffect(() => {
+    if (!inviteNotice) return undefined;
+    const timeout = window.setTimeout(() => setInviteNotice(''), 2000);
+    return () => window.clearTimeout(timeout);
+  }, [inviteNotice]);
+
+  useEffect(() => {
+    if (!inviteError) return undefined;
+    const timeout = window.setTimeout(() => setInviteError(''), 4000);
+    return () => window.clearTimeout(timeout);
+  }, [inviteError]);
 
   const activeRef = useRef(null);
   activeRef.current = active;
@@ -460,20 +485,28 @@ export default function Chat({ user, socket, onLogout }) {
     <div className="app">
       <aside className="sidebar">
         <div className="me">
-          <div>
-            <strong>{user.username}</strong>
-            <span className="dot on" />
+          <div className="sidebar-profile">
+            <span className="sidebar-brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 44 44" fill="none">
+                <path d="M22 5.5h11.5a5.5 5.5 0 0 1 5.5 5.5v6a5.5 5.5 0 0 1-5.5 5.5h-3.3l-5 4v-4h-3.2a5.5 5.5 0 0 1-5.5-5.5v-6A5.5 5.5 0 0 1 22 5.5Z" fill="#9CCBFF" />
+                <path d="M9.5 14h13a5.5 5.5 0 0 1 5.5 5.5v7a5.5 5.5 0 0 1-5.5 5.5h-4l-5.5 4v-4h-3.5A5.5 5.5 0 0 1 4 26.5v-7A5.5 5.5 0 0 1 9.5 14Z" fill="white" />
+                <circle cx="11.5" cy="23.5" r="1.5" fill="#3976D5" /><circle cx="16.5" cy="23.5" r="1.5" fill="#3976D5" /><circle cx="21.5" cy="23.5" r="1.5" fill="#3976D5" />
+              </svg>
+            </span>
+            <span className="sidebar-profile-copy">
+              <strong>Huddle</strong>
+              <small><i className="dot on" />{user.username}</small>
+            </span>
           </div>
           <button className="link light" onClick={onLogout}>Log out</button>
         </div>
 
-        <h3>Your rooms</h3>
+        <SidebarHeading icon="hash">Your rooms</SidebarHeading>
         <ul className="rooms">
           {roomList.map((r) => (
             <li key={r._id} className={active?._id === r._id ? 'active' : ''} onClick={() => openRoom(r)}>
-              <span>
-                # {r.name}
-                {r.isPrivate && <span className="lock" title="Private room"> 🔒</span>}
+              <span className="sidebar-row-label">
+                <span className="sidebar-room-name"># {r.name}{r.isPrivate && <PrivateRoomMark />}</span>
               </span>
               {unreadByRoom[r._id] > 0 && (
                 <span className="badge" title={`${unreadByRoom[r._id]} unread messages`}>
@@ -485,11 +518,13 @@ export default function Chat({ user, socket, onLogout }) {
           {!roomList.length && <li className="empty">No rooms yet. Create one below or browse public rooms.</li>}
         </ul>
 
-        <h3>Direct messages</h3>
+        <SidebarHeading icon="chat">Direct messages</SidebarHeading>
         <ul className="rooms">
           {dmList.map((r) => (
             <li key={r._id} className={active?._id === r._id ? 'active' : ''} onClick={() => openRoom(r)}>
-              <span>{r.otherUser?.username || 'Deleted user'}</span>
+              <span className="sidebar-row-label">
+                <span className="sidebar-room-name">{r.otherUser?.username || 'Deleted user'}</span>
+              </span>
               {unreadByRoom[r._id] > 0 && (
                 <span className="badge" title={`${unreadByRoom[r._id]} unread messages`}>
                   {unreadByRoom[r._id] > 99 ? '99+' : unreadByRoom[r._id]}
@@ -500,16 +535,16 @@ export default function Chat({ user, socket, onLogout }) {
           {!dmList.length && <li className="empty">No direct messages yet.</li>}
         </ul>
 
-        <h3>Invites</h3>
+        <SidebarHeading icon="bell">Invites</SidebarHeading>
         <ul className="rooms invites">
           {invites.map((inv) => (
             <li key={inv._id}>
-              <span>
-                # {inv.room?.name || 'Room'}
-                {inv.room?.isPrivate && <span className="lock" title="Private room"> 🔒</span>}
-                {inv.invitedBy?.username && (
-                  <span className="invite-by"> · by {inv.invitedBy.username}</span>
-                )}
+              <span className="sidebar-row-label">
+                <span className="sidebar-room-name">
+                  # {inv.room?.name || 'Room'}
+                  {inv.room?.isPrivate && <PrivateRoomMark />}
+                  {inv.invitedBy?.username && <span className="invite-by"> · by {inv.invitedBy.username}</span>}
+                </span>
               </span>
               <span className="invite-actions">
                 <button className="link join" onClick={() => acceptInvite(inv)}>Accept</button>
@@ -520,11 +555,13 @@ export default function Chat({ user, socket, onLogout }) {
           {!invites.length && <li className="empty">No pending invites.</li>}
         </ul>
 
-        <h3>Browse rooms</h3>
+        <SidebarHeading icon="hash">Browse rooms</SidebarHeading>
         <ul className="rooms browse">
           {browse.filter((r) => r.type !== 'dm').map((r) => (
             <li key={r._id}>
-              <span># {r.name}</span>
+              <span className="sidebar-row-label">
+                <span className="sidebar-room-name"># {r.name}</span>
+              </span>
               <button className="link join" onClick={() => joinRoom(r)}>Join</button>
             </li>
           ))}
@@ -545,28 +582,48 @@ export default function Chat({ user, socket, onLogout }) {
         </label>
         {roomError && <div className="error small">{roomError}</div>}
 
-        <h3>Online ({online.length})</h3>
+        <SidebarHeading icon="tick">Online ({online.length})</SidebarHeading>
         <ul className="online">
           {online.map((name) => (
-            <li key={name}><span className="dot on" /> {name}</li>
+            <li key={name}>
+              <span className="online-avatar" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
+              <span className="online-name">{name}</span>
+              <span className="online-indicator" title="Online" aria-label="Online" />
+            </li>
           ))}
         </ul>
       </aside>
 
       <main className="panel">
         {!active ? (
-          <div className="placeholder">Pick a room on the left to start chatting.</div>
+          <div className="empty-chat-state">
+            <div className="empty-chat-art" aria-hidden="true">
+              <span className="empty-chat-bubble empty-chat-bubble-one">•••</span>
+              <span className="empty-chat-bubble empty-chat-bubble-two">•••</span>
+              <span className="empty-chat-orbit">✦</span>
+            </div>
+            <h2>Find your people</h2>
+            <p>Choose a room from the sidebar and pick up the conversation.</p>
+          </div>
         ) : (
           <div className="room-view">
             <div className="chat-col">
               <header className="room-header">
                 <span>
                   {isDm ? (
-                    otherName
+                    <span className="dm-room-heading">
+                      <span className="dm-room-avatar" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none">
+                          <circle cx="12" cy="8" r="3.5" />
+                          <path d="M4.8 20a7.2 7.2 0 0 1 14.4 0" />
+                        </svg>
+                      </span>
+                      <span>{otherName}</span>
+                    </span>
                   ) : (
                     <>
                       # {active.name}
-                      {active.isPrivate && <span className="lock" title="Private room"> 🔒</span>}
+                      {active.isPrivate && <PrivateRoomMark />}
                       {owner && <span className="owner-line"> · owned by {owner.user.username}</span>}
                     </>
                   )}
@@ -593,13 +650,23 @@ export default function Chat({ user, socket, onLogout }) {
                 </span>
               </header>
               {(inviteError || inviteNotice) && (
-                <div className={`invite-feedback ${inviteError ? 'bad' : 'ok'}`}>
+                <div className={`invite-feedback ${inviteError ? 'bad' : 'ok'}`} role={inviteError ? 'alert' : 'status'}>
                   {inviteError || inviteNotice}
                 </div>
               )}
               <div className="messages" ref={listRef}>
                 {hasMore && <button className="link center" onClick={loadOlder}>Load older messages</button>}
-                {!messages.length && <div className="placeholder small">No messages yet. Say hello.</div>}
+                {!messages.length && (
+                  <div className="empty-chat-state empty-chat-state-room">
+                    <div className="empty-chat-art" aria-hidden="true">
+                      <span className="empty-chat-bubble empty-chat-bubble-one">•••</span>
+                      <span className="empty-chat-bubble empty-chat-bubble-two">•••</span>
+                      <span className="empty-chat-orbit">✦</span>
+                    </div>
+                    <h2>Start the conversation</h2>
+                    <p>Send the first message in <strong>{isDm ? otherName : `#${active.name}`}</strong>.</p>
+                  </div>
+                )}
                 {messages.map((m) => {
                   // sender can be null when the author's account was deleted
                   const mine = senderIdOf(m) === String(user.id);
