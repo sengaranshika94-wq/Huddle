@@ -7,7 +7,7 @@ import { TypingText, TypingTextCursor } from "@animate-ui/react/primitives/texts
 import { ReactLenis } from "lenis/react";
 import "lenis/dist/lenis.css";
 import "./Landing.css";
-import Gradient, { GRADIENT_COLORS } from "./Gradient.jsx";
+import Gradient from "./Gradient.jsx";
 
 const ICONS = {
   chat: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
@@ -210,7 +210,7 @@ function Landing({ onLogin, onSignup }) {
       />
       <Gradient
         variant="silk"
-        colors={[GRADIENT_COLORS.blue[0], GRADIENT_COLORS.blue[1]]}
+        colors={["#101a35", "#14213f", "#18294b"]}
         dither={0}
         className="hd-gradient-bg"
       >
@@ -367,10 +367,9 @@ function Landing({ onLogin, onSignup }) {
 
       <Gradient
         variant="mesh"
-        colors={[GRADIENT_COLORS.blue[0], GRADIENT_COLORS.blue[1], GRADIENT_COLORS.blue[2], "#174d9a", "#6ea8f2"]}
-        speed={0.5}
+        colors={["#101a35", "#14213f", "#18294b", "#1b2e53", "#20375e"]}
+        speed={0.3}
         dither={0}
-        interactive
         className="hd-features-gradient"
       >
       <section ref={featuresRef} id="features" className="hd-section hd-section-waves hd-feature-section">
@@ -413,10 +412,9 @@ function Landing({ onLogin, onSignup }) {
 
       <Gradient
         variant="mesh"
-        colors={["#050a1b", "#0b1b3a", "#173b70", "#214d88", "#3769a8"]}
-        speed={0.38}
-        dither={0.72}
-        interactive
+        colors={["#101a35", "#14213f", "#18294b", "#1b2e53", "#20375e"]}
+        speed={0.3}
+        dither={0}
         className="hd-how-gradient"
       >
         <section id="how" className="hd-section hd-section-dark">

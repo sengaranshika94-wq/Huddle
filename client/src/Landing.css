@@ -409,8 +409,8 @@
 }
 .hd-section-dark .hd-step h3 { color: #f3f5ff; }
 .hd-section-dark .hd-step p { color: #aeb9d5; line-height: 1.65; }
-.hd-how-gradient { display: block; width: 100%; background: #050a1b; }
-.hd-how-gradient .hd-section-dark { background: transparent; color: #eaf1ff; }
+.hd-how-gradient { display: block; width: 100%; background: #101a35; }
+.hd-how-gradient .hd-section-dark { position: relative; z-index: 1; background: transparent; color: #eaf1ff; }
 .hd-how-gradient .hd-section-dark h2 { color: #f4f7ff; }
 .hd-how-gradient .hd-steps { align-items: stretch; }
 .hd-how-gradient .hd-step {
@@ -456,7 +456,7 @@
 .hd-footer span:first-child { letter-spacing: -.03em; }
 
 /* Fabric Kit's animated glass gradient sits behind the hero content. */
-.hd { background: #010205; width: 100%; max-width: 100vw; overflow-x: clip; }
+.hd { background: #101a35; width: 100%; max-width: 100vw; overflow-x: clip; }
 .hd-gradient-bg {
   position: relative !important;
   display: flex;
@@ -464,7 +464,7 @@
   width: 100%;
   min-height: 100vh;
   min-height: 100svh;
-  background: #010205;
+  background: #101a35;
 }
 
 /* A complete product window for the hero preview. */
@@ -1016,7 +1016,12 @@
 .hd-features-gradient {
   display: block;
   width: 100%;
-  background: #010205;
+  background: #101a35;
+}
+.hd-features-gradient .grad__canvas,
+.hd-how-gradient .grad__canvas {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 150px, #000 calc(100% - 150px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 150px, #000 calc(100% - 150px), transparent 100%);
 }
 .hd-section-waves { background: transparent; }
 .hd-features-gradient .hd-section-waves h2 { color: #f2f4ff; }
@@ -1182,7 +1187,7 @@
   overflow: hidden;
   padding: 0 max(24px, calc((100% - 1120px) / 2));
   border-top: 1px solid rgba(153, 186, 245, .14);
-  background: linear-gradient(180deg, #0c1732 0%, #080f23 100%);
+  background: linear-gradient(180deg, #14213f 0%, #101a35 100%);
   color: #aebbd5;
 }
 .hd-footer::before {
