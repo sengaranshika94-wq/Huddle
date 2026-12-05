@@ -34,6 +34,7 @@ export default function Chat({ user, socket, onLogout }) {
   const [browse, setBrowse] = useState([]); // public rooms I can join
   const [active, setActive] = useState(null);
   const [messages, setMessages] = useState([]);
+  const [messagesLoading, setMessagesLoading] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [online, setOnline] = useState([]);
   const [typing, setTyping] = useState({}); // roomId -> [usernames]
@@ -72,6 +73,7 @@ export default function Chat({ user, socket, onLogout }) {
   const markReadRef = useRef(() => {});
   const loadMembersRef = useRef(() => {});
   const openRoomRef = useRef(null);
+  const messageLoadId = useRef(0);
   const listRef = useRef(null);
   const scrollMode = useRef('bottom'); // 'bottom' | 'keep'
   const prevHeight = useRef(0);
@@ -248,16 +250,20 @@ export default function Chat({ user, socket, onLogout }) {
   async function openRoom(room) {
     // No room to open: used when the open room disappears from under us
     if (!room) {
+      messageLoadId.current += 1;
       setActive(null);
       setMessages([]);
+      setMessagesLoading(false);
       setHasMore(false);
       return;
     }
     if (active?._id === room._id) return;
+    const loadId = ++messageLoadId.current;
     // No room:leave here: the socket stays subscribed to every room I belong to,
     // which is how background rooms keep counting while I read this one.
     setActive(room);
     setMessages([]);
+    setMessagesLoading(true);
     markRead(room._id, null); // opening a room clears its badge right away
     setRoomError('');
     setInviteError('');
@@ -268,14 +274,18 @@ export default function Chat({ user, socket, onLogout }) {
     });
     try {
       const data = await api(`/rooms/${room._id}/messages`);
+      if (loadId !== messageLoadId.current) return;
       scrollMode.current = 'bottom';
       setMessages(data.messages);
       setHasMore(data.hasMore);
       // Remember up to the newest message the server returned
       markRead(room._id, data.messages[data.messages.length - 1]?._id);
     } catch (err) {
+      if (loadId !== messageLoadId.current) return;
       setRoomError(err.message);
       setHasMore(false);
+    } finally {
+      if (loadId === messageLoadId.current) setMessagesLoading(false);
     }
   }
   // Socket listeners are registered once, so they call the latest version
@@ -554,13 +564,11 @@ export default function Chat({ user, socket, onLogout }) {
         <ul className="rooms invites">
           {invites.map((inv) => (
             <li key={inv._id}>
-              <span className="sidebar-row-label">
-                <span className="sidebar-room-name">
-                  # {inv.room?.name || 'Room'}
-                  {inv.room?.isPrivate && <PrivateRoomMark />}
-                  {inv.invitedBy?.username && <span className="invite-by"> · by {inv.invitedBy.username}</span>}
-                </span>
-              </span>
+              <button type="button" className="invite-room-button" onClick={() => acceptInvite(inv)}>
+                # {inv.room?.name || 'Room'}
+                {inv.room?.isPrivate && <PrivateRoomMark />}
+                {inv.invitedBy?.username && <span className="invite-by"> · by {inv.invitedBy.username}</span>}
+              </button>
               <span className="invite-actions">
                 <button className="link join" onClick={() => acceptInvite(inv)}>Accept</button>
                 <button className="link" onClick={() => declineInvite(inv)}>Decline</button>
@@ -574,9 +582,7 @@ export default function Chat({ user, socket, onLogout }) {
         <ul className="rooms browse">
           {browse.filter((r) => r.type !== 'dm').map((r) => (
             <li key={r._id}>
-              <span className="sidebar-row-label">
-                <span className="sidebar-room-name"># {r.name}</span>
-              </span>
+              <button type="button" className="room-browse-name" onClick={() => joinRoom(r)}># {r.name}</button>
               <button className="link join" onClick={() => joinRoom(r)}>Join</button>
             </li>
           ))}
@@ -671,7 +677,12 @@ export default function Chat({ user, socket, onLogout }) {
               )}
               <div className="messages" ref={listRef}>
                 {hasMore && <button className="link center" onClick={loadOlder}>Load older messages</button>}
-                {!messages.length && (
+                {messagesLoading ? (
+                  <div className="message-loading" role="status" aria-live="polite">
+                    <span className="message-loading-spinner" aria-hidden="true" />
+                    <span>Loading messages…</span>
+                  </div>
+                ) : !messages.length && (
                   <div className="empty-chat-state empty-chat-state-room">
                     <div className="empty-chat-art" aria-hidden="true">
                       <span className="empty-chat-bubble empty-chat-bubble-one">•••</span>
@@ -709,7 +720,14 @@ export default function Chat({ user, socket, onLogout }) {
                   );
                 })}
               </div>
-              <div className="typing">{typers.length ? `${typers.join(', ')} ${typers.length > 1 ? 'are' : 'is'} typing…` : ''}</div>
+              <div className="typing" aria-live="polite">
+                {typers.length > 0 && (
+                  <span className="typing-indicator" role="status">
+                    <span>{typers.join(', ')} {typers.length > 1 ? 'are' : 'is'} typing</span>
+                    <span className="typing-dots" aria-hidden="true"><i /><i /><i /></span>
+                  </span>
+                )}
+              </div>
               <form className="composer" onSubmit={send}>
                 <input
                   placeholder={isDm ? `Message ${otherName}` : `Message #${active.name}`}
@@ -724,33 +742,35 @@ export default function Chat({ user, socket, onLogout }) {
             {membersOpen && !isDm && (
               <aside className="members-panel">
                 <div className="members-head">
-                  <strong>Members</strong>
+                  <span className="members-title"><strong>Members</strong><small>{members.length} in this room</small></span>
                   <button className="link" onClick={() => setMembersOpen(false)}>Close</button>
                 </div>
                 {membersError && <div className="error small">{membersError}</div>}
                 {memberActionError && <div className="error small">{memberActionError}</div>}
                 <ul className="member-list">
-                  {members.map((m) => {
+                  {members.map((m, index) => {
                     const mine = String(m.user._id) === String(user.id);
                     return (
-                      <li key={m.user._id} className="member-row">
+                      <li key={m.user._id} className={`member-row ${m.role === 'owner' ? 'is-owner' : ''}`} style={{ '--member-hue': `${(index * 137.508) % 360}` }}>
                         <span className="member-name">
-                          {m.user.username}
-                          {mine && <span className="you"> (you)</span>}
+                          <span className="member-avatar" aria-hidden="true">{m.user.username.slice(0, 1).toUpperCase()}</span>
+                          <span className="member-identity"><strong>{m.user.username}</strong>{mine && <small>you</small>}</span>
                           {m.role === 'owner' && <span className="owner-badge">Owner</span>}
                         </span>
-                        <span className="member-actions">
+                        {!mine && <span className="member-actions">
                           {!mine && (
                             <button className="link message" onClick={() => startDm(m)}>
+                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5 8 8 0 0 1-3.5-.8L4 20l1.8-4.1a7.5 7.5 0 1 1 14.2-4.4Z" /></svg>
                               Message
                             </button>
                           )}
                           {iAmOwner && !mine && (
                             <button className="link remove" onClick={() => removeMember(m)}>
+                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
                               Remove
                             </button>
                           )}
-                        </span>
+                        </span>}
                       </li>
                     );
                   })}
