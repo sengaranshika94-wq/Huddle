@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../../services/api.js';
 import Gradient from '../../lib/gradient/Gradient.jsx';
 import authIllustration from './auth-illustration.svg';
@@ -10,6 +10,10 @@ export default function Auth({ onAuth }) {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    document.title = `${mode === 'login' ? 'Login' : 'Create account'} | Huddle`;
+  }, [mode]);
 
   async function submit(e) {
     e.preventDefault();

@@ -26,6 +26,11 @@ export default function App() {
   const activeTheme = theme === 'system' ? (systemPrefersDark ? 'dark' : 'light') : theme;
 
   useEffect(() => {
+    if (user) document.title = 'Chat | Huddle';
+    else if (!showAuth) document.title = 'Home | Huddle';
+  }, [user, showAuth]);
+
+  useEffect(() => {
     document.documentElement.classList.toggle('dark', activeTheme === 'dark');
   }, [activeTheme]);
 
